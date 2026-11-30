@@ -58,7 +58,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.11.7"
+VERSAO = "1.12.7"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -530,6 +530,17 @@ def continuo(d, st, raiz):
 # ---------- handoff por ociosidade ----------
 DIR_LOG = pathlib.Path.home() / ".local/state/execucao-longa"
 GRAVA = pathlib.Path.home() / ".claude/skills/session-handoff/scripts/handoff-grava.py"
+CENTRAL = pathlib.Path(os.environ.get("LONGRUN_HANDOFF_CENTRAL", str(pathlib.Path.home() / "projetos/wifi")))
+
+
+def raiz_handoff(raiz):
+    """Onde o handoff por ociosidade é gravado (1.12.7): na pasta handoffs/ do projeto da sessão; se ela não existir,
+    no hub central (~/projetos/wifi/handoffs, LONGRUN_HANDOFF_CENTRAL). Antes, projeto sem handoffs/ ficava sem
+    handoff nenhum: em 28/11/2026 uma sessão aberta no youtube-bombando (sem handoffs/), trabalhando no
+    rede-inema-pro, parou com 267 mil de contexto e o cache venceu sem handoff. None = nenhum lugar."""
+    if (pathlib.Path(raiz) / "handoffs").is_dir():
+        return str(raiz)
+    return str(CENTRAL) if (CENTRAL / "handoffs").is_dir() else None
 
 
 def log_ocioso(msg):
@@ -577,7 +588,7 @@ def agendar(unidade, minutos, cmd):
 def agendar_ocioso(d, st, raiz):
     """Stop: agenda a conferência de ociosidade (substitui a anterior desta sessão)."""
     minimo = env_int("LONGRUN_OCIOSO_TOKENS", 200_000)
-    if os.environ.get("LONGRUN_HEADLESS") or not minimo or not (pathlib.Path(raiz) / "handoffs").is_dir():
+    if os.environ.get("LONGRUN_HEADLESS") or not minimo or not raiz_handoff(raiz):
         return
     t = d.get("transcript_path", "")
     tok, _ = uso_contexto(t)
@@ -604,14 +615,18 @@ def modelo_da_sessao(transcript):
 
 
 PROMPT_OCIOSO = ("A sessão ficou parada {min} min. TAREFA ÚNICA: grave o handoff desta sessão com a skill session-handoff, "
-                 "rodando python3 {grava} --assunto <o mesmo assunto que esta sessão já usou; veja o índice em "
-                 "handoffs/latest.md> com o corpo pelo stdin (heredoc). Não continue nenhuma outra tarefa, não edite outros "
+                 "rodando python3 {grava} --raiz {raiz} --assunto <o mesmo assunto que esta sessão já usou; veja o índice em "
+                 "{raiz}/handoffs/latest.md> com o corpo pelo stdin (heredoc). Não continue nenhuma outra tarefa, não edite outros "
                  "arquivos, não faça push, não envie mensagens nem chame APIs. No fim responda só: Handoff atualizado: <arquivo>.")
+PROMPT_CENTRAL = (" O projeto desta sessão ({proj}) não tem a pasta handoffs/: grave no hub central ({raiz}), com um "
+                  "assunto que diga o projeto (ex.: <projeto>-<tema>) e um --repo <caminho> para cada repositório onde o "
+                  "trabalho aconteceu (veja os caminhos na conversa).")
 
 
 def modo_ocioso(sid, transcript, cwd, ultimo_stop):
     d = {"session_id": sid, "transcript_path": transcript, "cwd": cwd}
-    st, raiz = carregar(d), raiz_de(cwd)
+    st, proj = carregar(d), raiz_de(cwd)
+    raiz = raiz_handoff(proj) or proj
     minutos = env_int("LONGRUN_OCIOSO_MIN", 45)
     if st.get("ultimo_stop", 0) > ultimo_stop + 1:
         return log_ocioso(f"{sid[:8]} agendamento velho, ignorado")
@@ -647,7 +662,10 @@ def modo_ocioso(sid, transcript, cwd, ultimo_stop):
         if modelo:
             args += ["--model", modelo]
     try:
-        r = subprocess.run(args, input=PROMPT_OCIOSO.format(min=minutos, grava=GRAVA), capture_output=True, text=True,
+        pedido = PROMPT_OCIOSO.format(min=minutos, grava=GRAVA, raiz=raiz)
+        if raiz != proj:
+            pedido += PROMPT_CENTRAL.format(proj=proj, raiz=raiz)
+        r = subprocess.run(args, input=pedido, capture_output=True, text=True,
                            cwd=cwd, timeout=20 * 60, env={**os.environ, "LONGRUN_HEADLESS": "1"})
     except (OSError, subprocess.TimeoutExpired) as e:
         return log_ocioso(f"{sid[:8]} cópia falhou: {e}")
@@ -655,7 +673,8 @@ def modo_ocioso(sid, transcript, cwd, ultimo_stop):
     if not novo or novo.stat().st_mtime <= marca:
         return log_ocioso(f"{sid[:8]} cópia terminou ({r.returncode}) sem handoff novo: {(r.stdout or r.stderr)[-200:]!r}")
     st = carregar(d)
-    st["handoff_ocioso"] = {"t": time.time(), "arquivo": str(novo.relative_to(raiz))}
+    # no hub central, caminho absoluto: o aviso e o /prime rodam no projeto da sessão, não no wifi
+    st["handoff_ocioso"] = {"t": time.time(), "arquivo": str(novo.relative_to(raiz)) if raiz == proj else str(novo)}
     salvar(d, st)
     log_ocioso(f"{sid[:8]} handoff gravado: {novo.relative_to(raiz)}")
 
@@ -689,7 +708,17 @@ def medir_pausa(d, st, raiz):
     if d.get("hook_event_name") != "UserPromptSubmit" or not lib or st.get("pausa_medida") == lib:
         return ""
     st["pausa_medida"] = lib
-    return pedido_medir(d, raiz, "continuada", uso_contexto(d.get("transcript_path", ""))[0])
+    medir = pedido_medir(d, raiz, "continuada", uso_contexto(d.get("transcript_path", ""))[0])
+    # 1.12.7: o aviso do bloqueio só aparece para o usuário; no reenvio o agente não sabia de nada e não explicava
+    # (Nei, 30/11/2026: "quando eu mando continuar ele não apresentou o porquê").
+    avisa = (f"O usuário reenviou esta mensagem depois do bloqueio da pausa: a sessão estava parada desde {hora(lib)} "
+             "e o cache tinha vencido (o aviso do bloqueio aparece só para ele). Comece a resposta dizendo isso em uma linha.")
+    t = d.get("transcript_path", "")
+    if not meu_handoff(t, raiz) and not meu_handoff(t, raiz_handoff(raiz) or raiz):
+        avisa += (" Esta sessão NÃO tem handoff gravado: antes de seguir com o pedido, grave o handoff (skill session-handoff; "
+                  f"se o projeto não tiver a pasta handoffs/, use --raiz {CENTRAL} e um --repo para cada repositório "
+                  "onde o trabalho aconteceu), diga em uma linha onde gravou e continue o pedido.")
+    return juntar(avisa, medir)
 
 
 def aviso_ocioso(d, st, raiz):
@@ -702,7 +731,7 @@ def aviso_ocioso(d, st, raiz):
     if not t or not rel or t <= st.get("ocioso_avisado", 0):
         return None
     st["ocioso_avisado"] = t
-    if not (pathlib.Path(raiz) / rel).is_file():
+    if not (pathlib.Path(raiz) / rel).is_file():  # rel absoluto (hub central): o / do pathlib usa o absoluto
         return None
     return (f"Handoff gravado sozinho às {hora(t)} enquanto a sessão estava parada. Para seguir aqui, nada a fazer; "
             f"para recomeçar limpo:\n/clear\n/prime {rel}")

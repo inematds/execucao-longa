@@ -130,6 +130,16 @@ def test_pausa_bloqueia_uma_vez(tmp_path):
     assert a.run("UserPromptSubmit", prompt="oi").get("decision") is None  # reenviar passa
 
 
+def test_reenvio_depois_da_pausa_avisa_o_agente_e_pede_handoff(tmp_path):
+    """1.12.7: o aviso do bloqueio só aparecia ao usuário; no reenvio o agente agora sabe e, sem handoff, grava."""
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(200_000, quando=time.time() - 2 * 3600))
+    assert a.run("UserPromptSubmit", prompt="oi").get("decision") == "block"
+    texto = ctx(a.run("UserPromptSubmit", prompt="oi"))
+    assert "reenviou" in texto and "NÃO tem handoff" in texto
+    assert "reenviou" not in ctx(a.run("UserPromptSubmit", prompt="oi"))  # uma vez só por pausa
+
+
 def test_pausa_curta_ou_contexto_pequeno_nao_bloqueia(tmp_path):
     a = Ambiente(tmp_path)
     a.linhas(assistente(200_000, quando=time.time() - 20 * 60))
@@ -295,6 +305,7 @@ def test_stop_nao_agenda_com_contexto_pequeno_sem_handoffs_ou_na_copia(tmp_path)
     a.run("Stop")
     (tmp_path / "b").mkdir()
     b = Ambiente(tmp_path / "b", handoffs=False)
+    b.env["LONGRUN_HANDOFF_CENTRAL"] = str(tmp_path / "sem-hub")  # sem handoffs/ e sem hub central: não agenda
     b.linhas(assistente(285_000))
     b.run("Stop")
     (tmp_path / "c").mkdir()
@@ -303,6 +314,35 @@ def test_stop_nao_agenda_com_contexto_pequeno_sem_handoffs_ou_na_copia(tmp_path)
     c.linhas(assistente(285_000))
     c.run("Stop")
     assert agenda(tmp_path) == [] and agenda(tmp_path / "b") == [] and agenda(tmp_path / "c") == []
+
+
+def test_stop_sem_handoffs_agenda_no_hub_central(tmp_path):
+    """1.12.7: projeto sem handoffs/ agenda o handoff por ociosidade no hub central (wifi/handoffs)."""
+    hub = tmp_path / "hub"
+    (hub / "handoffs" / "history").mkdir(parents=True)
+    (tmp_path / "b").mkdir()
+    b = Ambiente(tmp_path / "b", handoffs=False)
+    b.env["LONGRUN_HANDOFF_CENTRAL"] = str(hub)
+    b.linhas(assistente(285_000))
+    b.run("Stop")
+    [ag] = agenda(tmp_path / "b")
+    assert "--ocioso" in ag["cmd"]
+
+
+def test_raiz_handoff_e_prompt_central(tmp_path, monkeypatch):
+    import importlib.util
+    hub = tmp_path / "hub"
+    (hub / "handoffs").mkdir(parents=True)
+    monkeypatch.setenv("LONGRUN_HANDOFF_CENTRAL", str(hub))
+    spec = importlib.util.spec_from_file_location("hl", str(pathlib.Path(__file__).resolve().parents[1] / "tools/hook-longrun.py"))
+    hl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hl)
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    assert hl.raiz_handoff(str(proj)) == str(hub)
+    (proj / "handoffs").mkdir()
+    assert hl.raiz_handoff(str(proj)) == str(proj)
+    assert "--raiz" in hl.PROMPT_OCIOSO and "{raiz}" in hl.PROMPT_CENTRAL
 
 
 def test_decidir_ocioso():
