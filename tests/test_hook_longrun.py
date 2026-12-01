@@ -622,3 +622,30 @@ def test_janela_das_settings(tmp_path, monkeypatch):
         "modelSettings": {"claude-fable-5-2": {"autoCompactWindow": "300k"}}}))
     assert hk.ponto_compactacao(1_000_000, "claude-fable-5-2") == 300_000
     assert hk.ponto_compactacao(1_000_000, "claude-opus-5-5") == 400_000
+
+
+def test_avisos_terminal_na_sessao_interativa_e_nao_no_claude_p(tmp_path):
+    """1.13.7: as regras Terminei/Próximo/Sua resposta/pode fechar entram no SessionStart interativo, não no claude -p."""
+    a = Ambiente(tmp_path)
+    a.env["LONGRUN_AVISOS"] = ""
+    a.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+    for src in ("startup", "clear", "resume", "compact"):
+        assert "Terminei:" in ctx(a.run("SessionStart", source=src)), src
+    a.env["CLAUDE_CODE_ENTRYPOINT"] = "sdk-cli"  # claude -p
+    assert "Terminei:" not in ctx(a.run("SessionStart", source="startup"))
+    assert "Terminei:" not in ctx(a.run("SessionStart", source="clear"))
+    a.env["LONGRUN_AVISOS"] = "1"
+    assert "Terminei:" in ctx(a.run("SessionStart", source="startup"))
+    a.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+    a.env["LONGRUN_AVISOS"] = "0"
+    assert a.run("SessionStart", source="startup") == {}
+    assert "Terminei:" not in json.dumps(a.run("UserPromptSubmit", prompt="oi"))
+
+
+def test_avisos_somam_ao_texto_do_clear(tmp_path):
+    a = Ambiente(tmp_path)
+    a.env.update({"LONGRUN_AVISOS": "", "CLAUDE_CODE_ENTRYPOINT": "cli"})
+    h = a.proj / "handoffs" / "history" / "2026-11-01T000000Z-x.md"
+    h.write_text("# x")
+    c = ctx(a.run("SessionStart", source="clear"))
+    assert "Sessão limpa" in c and "Terminei:" in c

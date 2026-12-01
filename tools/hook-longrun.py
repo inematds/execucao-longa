@@ -58,7 +58,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.12.7"
+VERSAO = "1.13.7"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -72,7 +72,30 @@ def env_int(nome, padrao):
         return padrao
 
 
+AVISOS_ARQ = pathlib.Path(__file__).resolve().parent.parent / "regras" / "avisos-terminal.md"
+AVISOS = ""  # 1.13.7: preenchido no SessionStart de sessão interativa; saida() anexa ao additionalContext
+
+
+def avisos_terminal():
+    """Regras de aviso de fim (Terminei/Próximo/Sua resposta/pode fechar) só para sessão interativa.
+    LONGRUN_AVISOS=1 força, 0 desliga; sem a variável, claude -p (entrypoint sdk*) e a cópia headless ficam sem."""
+    v = os.environ.get("LONGRUN_AVISOS", "")
+    if v == "0":
+        return ""
+    if v != "1" and (os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk") or os.environ.get("LONGRUN_HEADLESS")):
+        return ""
+    try:
+        return AVISOS_ARQ.read_text().strip()
+    except OSError:
+        return ""
+
+
 def saida(obj):
+    global AVISOS
+    h = obj.get("hookSpecificOutput")
+    if AVISOS and h and h.get("hookEventName") == "SessionStart":
+        h["additionalContext"] = "\n\n".join(x for x in (h.get("additionalContext", ""), AVISOS) if x)
+        AVISOS = ""
     print(json.dumps(obj, ensure_ascii=False))
     sys.exit(0)
 
@@ -778,12 +801,21 @@ def sem_longrun(d, ev, st, raiz):
 
 
 def main():
+    global AVISOS
     if len(sys.argv) == 6 and sys.argv[1] == "--ocioso":
         return modo_ocioso(sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]))
     try:
         d = json.load(sys.stdin)
     except ValueError:
         return
+    if d.get("hook_event_name") == "SessionStart":
+        AVISOS = avisos_terminal()
+    tratar(d)
+    if AVISOS:  # nenhum ramo emitiu: os avisos saem sozinhos
+        saida({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ""}})
+
+
+def tratar(d):
     if os.environ.get("LONGRUN_DEBUG"):
         with open(os.environ["LONGRUN_DEBUG"], "a") as f:
             f.write(json.dumps(d, ensure_ascii=False)[:600] + "\n")
@@ -791,6 +823,8 @@ def main():
     if not cwd or not os.path.isdir(cwd):
         return
     raiz = raiz_de(cwd)
+    if ev == "SessionStart" and d.get("source") not in ("clear", "compact", "resume"):
+        return  # startup: só os avisos do terminal (main)
     if ev == "SessionStart" and d.get("source") == "clear":
         return ao_limpar(d, raiz)
     st = carregar(d)
