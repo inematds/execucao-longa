@@ -49,6 +49,8 @@ python3 ~/projetos/execucao-longa/tools/medir-sessao.py <sessão.jsonl> --json -
 5. Vigia: copie `tools/systemd/longrun-vigia.*` para `~/.config/systemd/user/` e rode `systemctl --user enable --now longrun-vigia.timer` (alerta execução parada ou ociosa).
 6. Crons que chamam agente: `flock -n <lock> timeout <teto> <script>`.
 
+**Espera longa → vigia `continua`.** Para trabalho que demora horas (avatar, render, gerador externo), a sessão deixa um bilhete `<pasta>/CONTINUAR.md`, registra no vigia e pode fechar; quando fica pronto, uma sessão nova lê o bilhete e termina. O vigia em uso fica em `~/projetos/wifi/continua` (privado); o kit público, com guia e cópia do vigia, é o [espera-sem-voce](https://inematds.github.io/espera-sem-voce/guia/). O `longrun-vigia` do passo 5 é outra coisa: só avisa execução longa parada.
+
 ## "Sessão parada há Xh: o cache venceu" — não é erro
 
 Ao voltar para uma sessão parada há mais de 60 min com contexto acima de 150 mil tokens, o hook (`UserPromptSubmit`, função `pausa` em `tools/hook-longrun.py`) **segura a primeira mensagem uma vez**. O cache do prompt dura ~1 h; depois disso, a próxima mensagem relê a conversa inteira sem cache e gasta muito do limite. O aviso deixa você escolher antes de pagar.

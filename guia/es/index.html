@@ -386,6 +386,16 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <div class="phase"><div class="tag">F9 ✓</div><div class="d"><strong>Limpieza de claude-mem</strong><span>Hecha con respaldo: 7.904 mensajes pendientes antiguos y 3.860 sesiones trabadas (lotes automáticos de julio) tratados sin reprocesar; logs de 640 a 129 MB; la búsqueda y la captura siguen funcionando.</span></div></div>
 </div></section>
 
+<section id="avisos-vigia"><div class="wrap">
+  <span class="chip">Nuevo · 01/12/2026</span>
+  <h2>Saber cuándo terminó y no tener que quedarte esperando</h2>
+  <p class="sub">Dos piezas que acompañan al método: el agente avisa con claridad cuando terminó y si puedes cerrar la terminal, y un vigilante espera por ti los trabajos que tardan.</p>
+  <div class="grid g2">
+    <div class="card"><h3>🚦 Avisos de fin en la terminal</h3><p>Al terminar una tarea, el agente cierra la respuesta con un bloque de color: <b>rojo</b> para "Terminei" o "Falhou", <b>verde</b> para los próximos pasos y un <b>tercer color</b> cuando necesita tu respuesta. La última línea dice si puedes cerrar la terminal o qué depende todavía de ella. El hook de este kit pone esta regla en toda conversación abierta por ti y deja fuera las ejecuciones automáticas, en las que nadie lee la terminal. El texto está en un solo archivo, fácil de cambiar o desactivar.</p></div>
+    <div class="card"><h3>⏳ Espera larga: el vigilante</h3><p>Cuando un trabajo tarda horas (avatar, render, generador externo), la conversación no necesita quedarse abierta. Deja una nota con lo que falta, y un vigilante revisa cada cierto tiempo, sin gastar IA. Cuando está listo, abre una conversación nueva que lee la nota y termina el trabajo. El vigilante que corre en la máquina de INEMA es <b>continua</b>; la versión abierta para que la copies, con guía y diagramas, es <a href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener">Espera sin ti (Espera sem você)</a>.</p></div>
+  </div>
+</div></section>
+
 <section id="relacionados"><div class="wrap">
   <span class="chip">Relacionados</span>
   <h2>Otros proyectos de INEMA sobre el tema</h2>
@@ -394,6 +404,7 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
     <a class="card" href="https://inematds.github.io/agente-claude-codex/guia/" target="_blank" rel="noopener"><h3>🧠 agente-claude-codex</h3><p>Núcleo portátil y handoff entre sesiones y agentes.</p></a>
     <a class="card" href="https://inematds.github.io/claude-session-kit/guia/" target="_blank" rel="noopener"><h3>🧰 claude-session-kit</h3><p>Statusline, checkpoints y handoff antes del /clear.</p></a>
     <a class="card" href="https://inematds.github.io/loop-r/guia/" target="_blank" rel="noopener"><h3>🔁 loop-r</h3><p>Loops que se mejoran a sí mismos con evidencia y rollback.</p></a>
+<a class="card" href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener"><h3>⏳ espera-sem-voce</h3><p>El vigilante que espera el trabajo largo y llama a una conversación nueva cuando está listo.</p></a>
   </div>
 </div></section>
 

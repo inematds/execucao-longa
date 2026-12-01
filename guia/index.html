@@ -386,6 +386,16 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <div class="phase"><div class="tag">F9 ✓</div><div class="d"><strong>Faxina do claude-mem</strong><span>Feita com backup: 7.904 pendências antigas e 3.860 sessões presas (lotes automáticos de julho) tratadas sem reprocessar; logs de 640 para 129 MB; busca e captura seguem funcionando.</span></div></div>
 </div></section>
 
+<section id="avisos-vigia"><div class="wrap">
+  <span class="chip">Novo · 01/12/2026</span>
+  <h2>Saber quando acabou e não precisar ficar esperando</h2>
+  <p class="sub">Duas peças que andam junto com o método: o agente avisa com clareza quando terminou e se você pode fechar o terminal, e um vigia espera os trabalhos demorados por você.</p>
+  <div class="grid g2">
+    <div class="card"><h3>🚦 Avisos de fim no terminal</h3><p>Ao terminar uma tarefa, o agente fecha a resposta com um bloco colorido: <b>vermelho</b> para "Terminei" ou "Falhou", <b>verde</b> para os próximos passos e uma <b>terceira cor</b> quando precisa da sua resposta. A última linha diz se você pode fechar o terminal ou o que ainda depende dele. O hook deste kit coloca essa regra em toda conversa aberta por você e deixa de fora as execuções automáticas, em que ninguém lê o terminal. O texto fica num arquivo só, fácil de mudar ou desligar.</p></div>
+    <div class="card"><h3>⏳ Espera longa: o vigia</h3><p>Quando um trabalho demora horas (avatar, render, gerador externo), a conversa não precisa ficar aberta. Ela deixa um bilhete com o que falta, e um vigia confere de tempos em tempos, sem gastar IA. Quando fica pronto, abre uma conversa nova que lê o bilhete e termina o serviço. O vigia que roda na máquina da INEMA é o <b>continua</b>; a versão aberta para você copiar, com guia e diagramas, é o <a href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener">Espera sem você</a>.</p></div>
+  </div>
+</div></section>
+
 <section id="relacionados"><div class="wrap">
   <span class="chip">Relacionados</span>
   <h2>Outros projetos do INEMA sobre o tema</h2>
@@ -394,6 +404,7 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
     <a class="card" href="https://inematds.github.io/agente-claude-codex/guia/" target="_blank" rel="noopener"><h3>🧠 agente-claude-codex</h3><p>Núcleo portátil e handoff entre sessões e agentes.</p></a>
     <a class="card" href="https://inematds.github.io/claude-session-kit/guia/" target="_blank" rel="noopener"><h3>🧰 claude-session-kit</h3><p>Statusline, checkpoints e handoff antes do /clear.</p></a>
     <a class="card" href="https://inematds.github.io/loop-r/guia/" target="_blank" rel="noopener"><h3>🔁 loop-r</h3><p>Loops autoaperfeiçoáveis com evidência e rollback.</p></a>
+<a class="card" href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener"><h3>⏳ espera-sem-voce</h3><p>O vigia que espera o trabalho longo e chama uma conversa nova quando fica pronto.</p></a>
   </div>
 </div></section>
 
