@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-03 | deploy do Pages falhou 3× ("No artifacts named github-pages"): o guia novo não saía | `upload-pages-artifact` v3 → v4 no `pages.yml` (push pelo SSH) | infra |
 | 2026-11-30 | sessão aberta num projeto sem `handoffs/` (youtube-bombando), trabalho em outro repo, 267 mil de contexto: cache venceu sem handoff; no reenvio depois do bloqueio da pausa o agente não sabia do bloqueio e não explicou | 1.12.7: hub central `~/projetos/wifi/handoffs` quando o projeto não tem `handoffs/`; contexto no reenvio pedindo explicação e handoff | infra + prompt |
 | 2026-10-20 | nota de retomada dada pelo próprio agente e sem as respostas gravadas (auditoria: só "5/5 batem" no transcrito); o 2/5 de 18/10 era handoff desatualizado, não memória perdida | chave curta em cada pergunta-teste + `nota-retomada.py --respostas` corrige pelo script e separa desatualizado de não recuperado | prompt |
 | 2026-10-18 | handoff por ociosidade não gravou quando o Nei trocou de foco (7 sessões de 16/10: `away_summary` com carimbo 3–12 min depois da resposta = "a sessão andou") nem cobriu o fim do trabalho (faxina, 18/10: handoff das 07:38 contou como recente para o Stop das 08:06; cache venceu e o handoff saiu à mão com releitura cheia) | `ultima_atividade` só conta user/assistant sem comando local; "recente" = até 5 min antes do Stop, não 30; bloqueio cita handoff automático velho (1.8.6) | infra |
