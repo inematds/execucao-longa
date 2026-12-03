@@ -18,6 +18,20 @@ A kit to keep an agent (Codex `/goal` or Claude Code `/goal`) working for hours 
 # → my-project/longrun/2026-10-01-my-goal/ with goal, plan, state, progress, failures, decisions and canal (notes on what compaction loses)
 ```
 
+What each file in the folder holds:
+
+| file | what it's for | how it's written |
+|---|---|---|
+| `goal.md` | the objective, the done criterion (`command → expected output`), the time, token and memory ceilings, and what the human approves | written at the start |
+| `plan.md` | the current strategy and the next steps | rewritten when it changes |
+| `state.md` | what works, what's missing, and the commands to resume; "completed" here closes the run | rewritten, with date and time |
+| `progress.md` | one line per checkpoint: commit, criterion met, tokens, compactions | append-only |
+| `failures.md` | what broke, what was tried, the result, and whether it was prompt or infra | append-only; at the end, the smallest fix becomes a line in the project's `FALHAS.md` |
+| `decisions.md` | each decision, the reason, and the discarded alternative | append-only |
+| `canal.md` | what compaction makes the agent forget: facts, lessons learned, glossary, pitfalls | append-only, early (the hook warns at ~50% of context) |
+
+After the session ends, the `continua` watcher reads only the production's `CONTINUAR.md` and doesn't touch this folder: whoever closes the run updates `state.md` and `progress.md`.
+
 **2. Fill in `goal.md`** — the outcome in one sentence + criteria as `command → expected output`, covering:
 - **function** (does what it should) · **regression** (did not break the rest) · **limits** (did not touch what it should not)
 - at least **level 3**: it cannot be met through a shortcut (e.g. "0 failures **and** ≥ 48 tests **and** `tests/` untouched", not just "0 failures")

@@ -18,6 +18,20 @@ Kit para deixar um agente (Codex `/goal` ou Claude Code `/goal`) trabalhando por
 # → meu-projeto/longrun/2026-10-01-meu-objetivo/ com goal, plan, state, progress, failures, decisions e canal (notas do que a compactação perde)
 ```
 
+O que cada arquivo da pasta guarda:
+
+| arquivo | para que serve | como se escreve |
+|---|---|---|
+| `goal.md` | o objetivo, o critério de pronto (`comando → saída esperada`), os tetos de tempo, tokens e memória e o que o humano aprova | escreve no início |
+| `plan.md` | a estratégia atual e os próximos passos | reescreve quando muda |
+| `state.md` | o que funciona, o que falta e os comandos para retomar; "concluído" aqui fecha a execução | reescreve, com data e hora |
+| `progress.md` | uma linha por checkpoint: commit, critério atingido, tokens, compactações | só acrescenta |
+| `failures.md` | o que quebrou, o que foi tentado, o resultado e se foi prompt ou infra | só acrescenta; no fim, a menor correção vira linha no `FALHAS.md` do projeto |
+| `decisions.md` | cada decisão, o motivo e a alternativa descartada | só acrescenta |
+| `canal.md` | o que a compactação faz o agente esquecer: fatos, aprendizados, glossário, armadilhas | só acrescenta, cedo (o hook avisa em ~50% do contexto) |
+
+Depois que a sessão sai, o vigia `continua` lê só o `CONTINUAR.md` da produção e não mexe nesta pasta: quem fecha a execução atualiza `state.md` e `progress.md`.
+
 **2. Preencha o `goal.md`** — resultado em uma frase + critérios no formato `comando → saída esperada`, cobrindo:
 - **função** (faz o que devia) · **regressão** (não quebrou o resto) · **limite** (não mexeu onde não devia)
 - mínimo **nível 3**: não dá para cumprir por atalho (ex.: "0 falhas **e** ≥ 48 testes **e** `tests/` intocado", não só "0 falhas")

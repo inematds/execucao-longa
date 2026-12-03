@@ -18,6 +18,20 @@ Kit para mantener a un agente (Codex `/goal` o Claude Code `/goal`) trabajando d
 # → mi-proyecto/longrun/2026-10-01-mi-objetivo/ con goal, plan, state, progress, failures, decisions y canal (notas de lo que la compactación pierde)
 ```
 
+Qué guarda cada archivo de la carpeta:
+
+| archivo | para qué sirve | cómo se escribe |
+|---|---|---|
+| `goal.md` | el objetivo, el criterio de terminado (`comando → salida esperada`), los topes de tiempo, tokens y memoria, y lo que el humano aprueba | se escribe al inicio |
+| `plan.md` | la estrategia actual y los próximos pasos | se reescribe cuando cambia |
+| `state.md` | lo que funciona, lo que falta y los comandos para retomar; "concluido" aquí cierra la ejecución | se reescribe, con fecha y hora |
+| `progress.md` | una línea por checkpoint: commit, criterio alcanzado, tokens, compactaciones | solo se agrega |
+| `failures.md` | lo que se rompió, lo que se intentó, el resultado y si fue prompt o infra | solo se agrega; al final, la corrección mínima se convierte en una línea en el `FALHAS.md` del proyecto |
+| `decisions.md` | cada decisión, el motivo y la alternativa descartada | solo se agrega |
+| `canal.md` | lo que la compactación hace olvidar al agente: hechos, aprendizajes, glosario, trampas | solo se agrega, temprano (el hook avisa en ~50% del contexto) |
+
+Después de que la sesión termina, el vigía `continua` lee solo el `CONTINUAR.md` de la producción y no toca esta carpeta: quien cierra la ejecución actualiza `state.md` y `progress.md`.
+
 **2. Completa el `goal.md`** — el resultado en una frase + criterios con el formato `comando → salida esperada`, cubriendo:
 - **función** (hace lo que debía) · **regresión** (no rompió el resto) · **límite** (no tocó lo que no debía)
 - mínimo **nivel 3**: no se puede cumplir con un atajo (ej.: "0 fallos **y** ≥ 48 tests **y** `tests/` intacto", no solo "0 fallos")

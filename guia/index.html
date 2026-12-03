@@ -96,6 +96,8 @@
   .phase .d span{color:var(--mut);font-size:.92rem}
   footer{padding:46px 0;text-align:center;color:var(--mut);font-size:.9rem}
   .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:.3em .8em;font-size:.78rem;color:var(--mut);margin:0 4px}
+.arqs-w{overflow-x:auto;margin:.8rem 0}.arqs{width:100%;border-collapse:collapse;font-size:.9rem}.arqs th,.arqs td{border:1px solid var(--line);padding:.45rem .6rem;text-align:left;vertical-align:top}.arqs th{background:var(--bg2);color:var(--amb)}.arqs td:first-child{white-space:nowrap}.arqs-t{margin:.6rem 0}
+@media(max-width:640px){.arqs thead{display:none}.arqs,.arqs tbody,.arqs tr,.arqs td{display:block;width:auto}.arqs tr{border:1px solid var(--line);border-radius:8px;margin-bottom:.6rem;padding:.3rem 0}.arqs td{border:0;padding:.2rem .7rem}.arqs td:first-child{color:var(--amb);font-weight:600}.arqs td:last-child{color:var(--mut)}}
 </style>
 </head>
 <body>
@@ -245,6 +247,17 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
 <span class="k">mkdir -p</span> longrun/2026-10-01-meu-objetivo
 <span class="k">cp</span> execucao-longa/templates/{goal,plan,state,progress,failures,decisions,canal}.md \
    longrun/2026-10-01-meu-objetivo/</pre>
+    <p class="arqs-t">O que cada arquivo da pasta guarda:</p>
+    <div class="arqs-w"><table class="arqs"><thead><tr><th>arquivo</th><th>para que serve</th><th>como se escreve</th></tr></thead><tbody>
+      <tr><td><code>goal.md</code></td><td>o objetivo, o critério de pronto (<code>comando → saída esperada</code>), os tetos de tempo, tokens e memória e o que o humano aprova</td><td>escreve no início</td></tr>
+      <tr><td><code>plan.md</code></td><td>a estratégia atual e os próximos passos</td><td>reescreve quando muda</td></tr>
+      <tr><td><code>state.md</code></td><td>o que funciona, o que falta e os comandos para retomar; "concluído" aqui fecha a execução</td><td>reescreve, com data e hora</td></tr>
+      <tr><td><code>progress.md</code></td><td>uma linha por checkpoint: commit, critério atingido, tokens, compactações</td><td>só acrescenta</td></tr>
+      <tr><td><code>failures.md</code></td><td>o que quebrou, o que foi tentado, o resultado e se foi prompt ou infra</td><td>só acrescenta; no fim, a menor correção vira linha no <code>FALHAS.md</code> do projeto</td></tr>
+      <tr><td><code>decisions.md</code></td><td>cada decisão, o motivo e a alternativa descartada</td><td>só acrescenta</td></tr>
+      <tr><td><code>canal.md</code></td><td>o que a compactação faz o agente esquecer: fatos, aprendizados, glossário, armadilhas</td><td>só acrescenta, cedo (o hook avisa em ~50% do contexto)</td></tr>
+    </tbody></table></div>
+    <p class="arqs-t">Depois que a sessão sai, o vigia <code>continua</code> lê só o <code>CONTINUAR.md</code> da produção e não mexe nesta pasta: quem fecha a execução atualiza <code>state.md</code> e <code>progress.md</code>.</p>
   </div></div>
 
   <div class="step"><div class="b">2</div><div>
