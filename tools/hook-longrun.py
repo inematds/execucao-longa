@@ -58,7 +58,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.13.7"
+VERSAO = "1.13.8"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -737,7 +737,15 @@ def medir_pausa(d, st, raiz):
     avisa = (f"O usuário reenviou esta mensagem depois do bloqueio da pausa: a sessão estava parada desde {hora(lib)} "
              "e o cache tinha vencido (o aviso do bloqueio aparece só para ele). Comece a resposta dizendo isso em uma linha.")
     t = d.get("transcript_path", "")
-    if not meu_handoff(t, raiz) and not meu_handoff(t, raiz_handoff(raiz) or raiz):
+    # 1.13.8: o handoff gravado sozinho pela cópia ociosa (--fork-session) fica na transcrição da CÓPIA, não nesta;
+    # sem olhar st["handoff_ocioso"] o hook mandava gravar de novo (Nei, 04/12/2026: "ta errado vc gravar o handoff
+    # se já está comprimido e já tinha um handoff").
+    auto = st.get("handoff_ocioso") or {}
+    rel_auto = auto.get("arquivo", "")
+    if rel_auto and auto.get("t", 0) >= lib and (pathlib.Path(raiz) / rel_auto).is_file():
+        avisa += (f" O handoff desta pausa já foi gravado sozinho às {hora(auto['t'])} ({rel_auto}): NÃO grave outro. "
+                  "Se precisar de contexto, releia esse arquivo e siga o pedido.")
+    elif not meu_handoff(t, raiz) and not meu_handoff(t, raiz_handoff(raiz) or raiz):
         avisa += (" Esta sessão NÃO tem handoff gravado: antes de seguir com o pedido, grave o handoff (skill session-handoff; "
                   f"se o projeto não tiver a pasta handoffs/, use --raiz {CENTRAL} e um --repo para cada repositório "
                   "onde o trabalho aconteceu), diga em uma linha onde gravou e continue o pedido.")

@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-04 | reenvio depois da pausa mandava gravar handoff mesmo com o da cópia ociosa já gravado (22:52), gerando handoff duplicado | `medir_pausa` passa a olhar `st["handoff_ocioso"]` gravado depois do início da pausa (1.13.8) + teste | infra |
 | 2026-12-03 | deploy do Pages falhou 3× ("No artifacts named github-pages"): o guia novo não saía | `upload-pages-artifact` v3 → v4 no `pages.yml` (push pelo SSH) | infra |
 | 2026-11-30 | sessão aberta num projeto sem `handoffs/` (youtube-bombando), trabalho em outro repo, 267 mil de contexto: cache venceu sem handoff; no reenvio depois do bloqueio da pausa o agente não sabia do bloqueio e não explicou | 1.12.7: hub central `~/projetos/wifi/handoffs` quando o projeto não tem `handoffs/`; contexto no reenvio pedindo explicação e handoff | infra + prompt |
 | 2026-10-20 | nota de retomada dada pelo próprio agente e sem as respostas gravadas (auditoria: só "5/5 batem" no transcrito); o 2/5 de 18/10 era handoff desatualizado, não memória perdida | chave curta em cada pergunta-teste + `nota-retomada.py --respostas` corrige pelo script e separa desatualizado de não recuperado | prompt |

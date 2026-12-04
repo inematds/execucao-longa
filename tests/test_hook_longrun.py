@@ -140,6 +140,21 @@ def test_reenvio_depois_da_pausa_avisa_o_agente_e_pede_handoff(tmp_path):
     assert "reenviou" not in ctx(a.run("UserPromptSubmit", prompt="oi"))  # uma vez só por pausa
 
 
+def test_reenvio_com_handoff_ocioso_nao_pede_outro(tmp_path):
+    """1.13.8: o handoff da cópia ociosa fica na transcrição da cópia; o reenvio não pode mandar gravar de novo."""
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(200_000, quando=time.time() - 2 * 3600))
+    assert a.run("UserPromptSubmit", prompt="oi").get("decision") == "block"
+    rel = "handoffs/history/2026-12-04T015229Z-x.md"
+    (a.proj / rel).write_text("a" * 300)
+    arq = a.estado / "s1"
+    st = json.loads(arq.read_text())
+    st["handoff_ocioso"] = {"t": time.time() - 3600, "arquivo": rel}
+    arq.write_text(json.dumps(st))
+    texto = ctx(a.run("UserPromptSubmit", prompt="oi"))
+    assert "reenviou" in texto and "NÃO tem handoff" not in texto and "NÃO grave outro" in texto and rel in texto
+
+
 def test_pausa_curta_ou_contexto_pequeno_nao_bloqueia(tmp_path):
     a = Ambiente(tmp_path)
     a.linhas(assistente(200_000, quando=time.time() - 20 * 60))
