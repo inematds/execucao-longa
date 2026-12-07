@@ -306,6 +306,14 @@ def agenda(tmp_path):
     return [json.loads(l) for l in arq.read_text().splitlines()] if arq.exists() else []
 
 
+def test_ocioso_agenda_em_toda_faixa_que_a_pausa_bloqueia(tmp_path):
+    """1.13.9: 187 mil (google-free, 06/12/2026) era bloqueado pela pausa (≥150 mil) mas não agendava o handoff (≥200 mil)."""
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(187_000))
+    a.run("Stop")
+    assert len(agenda(tmp_path)) == 1
+
+
 def test_stop_nao_interrompe_mais_quem_trabalha(tmp_path):
     a = Ambiente(tmp_path)
     a.linhas(assistente(285_000))

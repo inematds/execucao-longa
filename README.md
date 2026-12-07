@@ -129,7 +129,7 @@ Cada sessão é contada à parte: duas sessões paradas mostram o aviso uma vez 
 | Variável | Padrão | Efeito |
 |---|---|---|
 | `LONGRUN_OCIOSO_MIN` | `45` | minutos parado antes de gravar (não passe de ~45) |
-| `LONGRUN_OCIOSO_TOKENS` | `200000` | contexto mínimo para gravar; `0` desliga |
+| `LONGRUN_OCIOSO_TOKENS` | `LONGRUN_PAUSA_TOKENS` (150000) | contexto mínimo para gravar; `0` desliga. Desde a 1.13.9 segue o limite do bloqueio da pausa: antes era 200 mil, e sessão entre 150 e 200 mil era bloqueada sem handoff |
 | `LONGRUN_CACHE_MIN` | `55` | depois disso a cópia não roda (o cache já estaria frio) |
 
 ## Use quando / não use quando

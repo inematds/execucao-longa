@@ -51,14 +51,14 @@ Depois de uma compactação a % cai e as faixas voltam a valer.
 
 Ajustes por ambiente: LONGRUN_FAIXAS="50,70,85"  LONGRUN_TETO=<tokens>  LONGRUN_JANELA=<força a janela>
   LONGRUN_PAUSA_MIN=60  LONGRUN_PAUSA_TOKENS=150000 (0 desliga o bloqueio)  LONGRUN_DEBUG=<arquivo>
-  LONGRUN_OCIOSO_MIN=45  LONGRUN_OCIOSO_TOKENS=200000 (0 desliga)  LONGRUN_CACHE_MIN=55
+  LONGRUN_OCIOSO_MIN=45  LONGRUN_OCIOSO_TOKENS=LONGRUN_PAUSA_TOKENS (150000; 0 desliga; 1.13.9: igual ao bloqueio da pausa)  LONGRUN_CACHE_MIN=55
   LONGRUN_CONTINUO_TOKENS=0 (o pedido antigo no Stop; >0 religa)  LONGRUN_CONTINUO_MIN=30
   Testes: LONGRUN_AGENDAR_ARQ=<arquivo> registra o agendamento sem systemd; LONGRUN_CLAUDE_CMD troca o claude da cópia.
 O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar uma chamada de ferramenta depois.
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.13.8"
+VERSAO = "1.13.9"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -610,7 +610,7 @@ def agendar(unidade, minutos, cmd):
 
 def agendar_ocioso(d, st, raiz):
     """Stop: agenda a conferência de ociosidade (substitui a anterior desta sessão)."""
-    minimo = env_int("LONGRUN_OCIOSO_TOKENS", 200_000)
+    minimo = env_int("LONGRUN_OCIOSO_TOKENS", env_int("LONGRUN_PAUSA_TOKENS", 150_000))
     if os.environ.get("LONGRUN_HEADLESS") or not minimo or not raiz_handoff(raiz):
         return
     t = d.get("transcript_path", "")
@@ -661,7 +661,7 @@ def modo_ocioso(sid, transcript, cwd, ultimo_stop):
     # "30 min antes da última resposta": um handoff das 07:38 cobria um Stop das 08:06 e a meia hora final se perdia (1.8.6).
     desde = ultimo_stop - COBERTURA_MIN * 60
     ja =bool(handoff_gravado(transcript, desde, raiz)) or (st.get("handoff_ocioso") or {}).get("t", 0) >= desde
-    ok, motivo = decidir_ocioso(time.time(), ultimo_stop, atividade, tok, env_int("LONGRUN_OCIOSO_TOKENS", 200_000), ja,
+    ok, motivo = decidir_ocioso(time.time(), ultimo_stop, atividade, tok, env_int("LONGRUN_OCIOSO_TOKENS", env_int("LONGRUN_PAUSA_TOKENS", 150_000)), ja,
                                 env_int("LONGRUN_CACHE_MIN", 55))
     log_ocioso(f"{sid[:8]} {pathlib.Path(raiz).name} {tok // 1000} mil: {motivo}")
     if not ok:

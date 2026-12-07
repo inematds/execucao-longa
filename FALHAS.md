@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-06 | sessão com 187 mil (google-free) parada 1 h: o bloqueio da pausa disparou (≥ 150 mil), mas o handoff por ociosidade só agenda com ≥ 200 mil; ficou sem handoff e gravou com o cache vencido | `LONGRUN_OCIOSO_TOKENS` passa a seguir `LONGRUN_PAUSA_TOKENS` (150 mil) + teste (1.13.9) | infra |
 | 2026-12-04 | reenvio depois da pausa mandava gravar handoff mesmo com o da cópia ociosa já gravado (22:52), gerando handoff duplicado | `medir_pausa` passa a olhar `st["handoff_ocioso"]` gravado depois do início da pausa (1.13.8) + teste | infra |
 | 2026-12-03 | deploy do Pages falhou 3× ("No artifacts named github-pages"): o guia novo não saía | `upload-pages-artifact` v3 → v4 no `pages.yml` (push pelo SSH) | infra |
 | 2026-11-30 | sessão aberta num projeto sem `handoffs/` (youtube-bombando), trabalho em outro repo, 267 mil de contexto: cache venceu sem handoff; no reenvio depois do bloqueio da pausa o agente não sabia do bloqueio e não explicou | 1.12.7: hub central `~/projetos/wifi/handoffs` quando o projeto não tem `handoffs/`; contexto no reenvio pedindo explicação e handoff | infra + prompt |
