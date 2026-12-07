@@ -130,6 +130,7 @@ Cada sessão é contada à parte: duas sessões paradas mostram o aviso uma vez 
 |---|---|---|
 | `LONGRUN_OCIOSO_MIN` | `45` | minutos parado antes de gravar (não passe de ~45) |
 | `LONGRUN_OCIOSO_TOKENS` | `LONGRUN_PAUSA_TOKENS` (150000) | contexto mínimo para gravar; `0` desliga. Desde a 1.13.9 segue o limite do bloqueio da pausa: antes era 200 mil, e sessão entre 150 e 200 mil era bloqueada sem handoff |
+| `LONGRUN_HANDOFF_TOKENS` | `150000` | desde a 1.14.9, ao passar desse contexto o hook pede o handoff na hora (sem esperar ociosidade nem a faixa 2), e de novo a cada `LONGRUN_HANDOFF_PASSO` (`50000`); `0` desliga |
 | `LONGRUN_CACHE_MIN` | `55` | depois disso a cópia não roda (o cache já estaria frio) |
 
 ## Use quando / não use quando

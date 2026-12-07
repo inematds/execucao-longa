@@ -62,6 +62,7 @@ def test_faixa2_dispara_sobre_o_ponto_de_compactacao(tmp_path):
 
 def test_abaixo_da_faixa_nao_avisa(tmp_path):
     a = Ambiente(tmp_path)
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "0"  # mede só as faixas; o marco de 150 mil tem teste próprio
     a.linhas(assistente(520_000))
     assert a.run("PostToolUse") == {}
 
@@ -208,6 +209,7 @@ def test_clear_avisa_carimbo_inventado_so_no_futuro(tmp_path):
 
 def test_estado_antigo_numero_puro(tmp_path):
     a = Ambiente(tmp_path)
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "0"  # mede só as faixas; o marco de 150 mil tem teste próprio
     a.estado.mkdir()
     (a.estado / "s1").write_text("2")
     a.linhas(assistente(730_000))
@@ -251,6 +253,7 @@ def test_continuo_pula_com_handoff_recente_ou_contexto_pequeno(tmp_path):
 
 def test_continuo_depois_confere_o_handoff(tmp_path):
     a = Ambiente(tmp_path)
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "0"  # mede só as faixas; o marco de 150 mil tem teste próprio
     a.env["LONGRUN_CONTINUO_TOKENS"] = "200000"  # modo antigo, desligado por padrão desde 1.5.1
     a.linhas(assistente(255_000))
     a.run("Stop")
@@ -279,6 +282,7 @@ def test_faixa3_nao_manda_parar_a_tarefa(tmp_path):
 
 def test_teto_antigo_nao_dispara_mais(tmp_path):
     a = Ambiente(tmp_path)
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "0"  # mede só as faixas; o marco de 150 mil tem teste próprio
     a.linhas(assistente(200_000))  # 21%: em 1.2.x virava faixa 3 (89% de 225 mil)
     assert a.run("PostToolUse") == {}
 
@@ -672,3 +676,30 @@ def test_avisos_somam_ao_texto_do_clear(tmp_path):
     h.write_text("# x")
     c = ctx(a.run("SessionStart", source="clear"))
     assert "Sessão limpa" in c and "Terminei:" in c
+
+
+def test_handoff_ao_passar_de_150_mil_e_a_cada_50_mil(tmp_path):
+    """1.14.9 (Nei, 07/12/2026): handoff sempre que passar de 150 mil, mesmo abaixo da faixa 2."""
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(140_000))
+    assert a.run("PostToolUse") == {}
+    a.linhas(assistente(160_000))
+    texto = ctx(a.run("PostToolUse"))
+    assert "Passou de 150 mil" in texto and "grave o handoff AGORA" in texto
+    assert a.run("PostToolUse") == {}  # uma vez por marco
+    a.linhas(assistente(205_000))
+    assert "Passou de 200 mil" in ctx(a.run("PostToolUse"))
+    a.linhas(assistente(60_000))  # compactou: o marco volta a valer
+    assert a.run("PostToolUse") == {}
+    a.linhas(assistente(151_000))
+    assert "Passou de 150 mil" in ctx(a.run("PostToolUse"))
+
+
+def test_handoff_150_mil_em_execucao_longa(tmp_path):
+    a = Ambiente(tmp_path)
+    lr = a.proj / "longrun" / "x"
+    lr.mkdir(parents=True)
+    (lr / "state.md").write_text("em andamento")
+    a.linhas(assistente(170_000))
+    texto = ctx(a.run("PostToolUse"))
+    assert "Passou de 150 mil" in texto and "grave o handoff AGORA" in texto

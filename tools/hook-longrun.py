@@ -2,7 +2,7 @@
 """Hook do Claude Code para execuções longas, handoff conferido e sessão parada (cache vencido).
 
 Em QUALQUER sessão (sem longrun ativo):
-  PostToolUse / UserPromptSubmit → nas faixas 2 e 3 do contexto: grave o handoff agora (skill session-handoff),
+  PostToolUse / UserPromptSubmit → ao passar de 150 mil tokens (e a cada 50 mil a mais, 1.14.9) e nas faixas 2 e 3: grave o handoff agora (skill session-handoff),
       enquanto o cache ainda está quente; na faixa 3 também sugira sessão nova.
   SessionStart (compact)        → houve compactação: releia o handoff recente desta sessão junto com o resumo (ou grave um, se não houver); na 3ª compactação da
       mesma sessão, peça também sessão nova (/clear + /prime).
@@ -52,13 +52,14 @@ Depois de uma compactação a % cai e as faixas voltam a valer.
 Ajustes por ambiente: LONGRUN_FAIXAS="50,70,85"  LONGRUN_TETO=<tokens>  LONGRUN_JANELA=<força a janela>
   LONGRUN_PAUSA_MIN=60  LONGRUN_PAUSA_TOKENS=150000 (0 desliga o bloqueio)  LONGRUN_DEBUG=<arquivo>
   LONGRUN_OCIOSO_MIN=45  LONGRUN_OCIOSO_TOKENS=LONGRUN_PAUSA_TOKENS (150000; 0 desliga; 1.13.9: igual ao bloqueio da pausa)  LONGRUN_CACHE_MIN=55
+  LONGRUN_HANDOFF_TOKENS=150000 (1.14.9: pede o handoff ao passar daqui e de novo a cada LONGRUN_HANDOFF_PASSO=50000; 0 desliga)
   LONGRUN_CONTINUO_TOKENS=0 (o pedido antigo no Stop; >0 religa)  LONGRUN_CONTINUO_MIN=30
   Testes: LONGRUN_AGENDAR_ARQ=<arquivo> registra o agendamento sem systemd; LONGRUN_CLAUDE_CMD troca o claude da cópia.
 O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar uma chamada de ferramenta depois.
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.13.9"
+VERSAO = "1.14.9"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -362,6 +363,22 @@ def subiu_faixa(d, st):
     ultimo = st.get("nivel", 0)
     st["nivel"] = nivel  # cai depois de compactar → faixas voltam a valer
     return (nivel if nivel > ultimo else 0), pct, tok, janela
+
+
+def passou_handoff(st, tok):
+    """1.14.9 (Nei, 07/12/2026: "tem que salvar o handoff sempre que passar de 150 mil"): True quando o contexto
+    cruza LONGRUN_HANDOFF_TOKENS (150 mil) ou mais um LONGRUN_HANDOFF_PASSO (50 mil) acima dele. Antes o handoff só
+    era pedido na faixa 2 (~280 mil com a janela de 400 mil), e uma sessão parada entre 150 e 280 mil ficava sem ele.
+    Devolve o marco cruzado (tokens) ou 0."""
+    piso = env_int("LONGRUN_HANDOFF_TOKENS", 150_000)
+    if not piso or tok < piso:
+        st["marco_handoff"] = 0  # cai depois de compactar → volta a valer
+        return 0
+    passo = env_int("LONGRUN_HANDOFF_PASSO", 50_000) or 10 ** 12
+    marco = piso + (tok - piso) // passo * passo
+    ultimo = st.get("marco_handoff", 0)
+    st["marco_handoff"] = marco
+    return marco if marco > ultimo else 0
 
 
 def pedir_handoff(st, raiz):
@@ -794,10 +811,13 @@ def sem_longrun(d, ev, st, raiz):
     aviso_o = aviso_ocioso(d, st, raiz)
     aviso_c = juntar(aviso_o, aviso_c)
     nivel, pct, tok, janela = subiu_faixa(d, st)
-    if nivel >= 2:
+    marco = passou_handoff(st, tok)
+    if nivel >= 2 or marco:
         pedir_handoff(st, raiz)
         medida = f"Contexto em {pct:.0f}% do ponto de compactação ({tok // 1000} mil de {janela // 1000} mil tokens)."
-        if nivel == 2:
+        if nivel < 2:
+            ctx = f"{medida} Passou de {marco // 1000} mil tokens: terminada a ação em curso, " + HANDOFF
+        elif nivel == 2:
             ctx = f"{medida} Terminada a ação em curso, " + HANDOFF
         else:
             ctx = (f"{medida} " + HANDOFF.replace(" Depois avise em uma linha que gravou e continue o trabalho.", "") + SEGUIR)
@@ -878,11 +898,12 @@ def tratar(d):
     aviso_o = aviso_ocioso(d, st, raiz)
     aviso_c = juntar(aviso_o, aviso_c)
     nivel, pct, tok, janela = subiu_faixa(d, st)
-    if not nivel:
+    marco = passou_handoff(st, tok)
+    if not nivel and not marco:
         salvar(d, st)
         emitir(ev, ctx_c, aviso_c)
         return
-    if nivel >= 2:
+    if nivel >= 2 or marco:
         pedir_handoff(st, raiz)
     salvar(d, st)
 
@@ -899,6 +920,11 @@ def tratar(d):
             "/session-handoff, sessão nova e /prime (ou releitura da pasta longrun/) ao fim da unidade em curso, sem largá-la no meio. Sem humano por perto, siga só até o próximo checkpoint.",
             f"Execução longa em {pct:.0f}% do ponto de compactação: hora de /session-handoff + sessão nova + /prime."),
     }
+    if not nivel:  # só o marco de 150 mil (+50 mil): handoff e segue
+        msgs[0] = (f"{medida} Passou de {marco // 1000} mil tokens: atualize state.md e progress.md e, terminada a ação em curso, "
+                   + HANDOFF, None)
+    elif nivel == 1 and marco:
+        msgs[1] = (msgs[1][0] + f" Passou também de {marco // 1000} mil tokens: " + HANDOFF, None)
     ctx, aviso = msgs[min(nivel, 3)]
     emitir(ev, juntar(medir, ctx), juntar(aviso_o, aviso))
 
