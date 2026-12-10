@@ -5,12 +5,21 @@ AVISOS DE FIM NO TERMINAL (execucao-longa, hook-longrun; Nei, 10/10, 19/10 e 24/
   - VERMELHO (`- `): fim de missão, "Terminei: …" / "Falhou: …".
   - VERDE (`+ `): próximas tarefas, "Próximo: …" (uma linha por tarefa).
   - TERCEIRA COR (`! `): preciso da resposta do usuário, "! Sua resposta: <pergunta>". (`@@ … @@` NÃO pinta; `! ` pinta.)
-- Fim da sua parte: a última linha do bloco diz se o terminal pode ser fechado. Em verde (`+ `) "Pode fechar o terminal: <por quê>" quando o resto roda sem a sessão (vigia `continua`, timer, systemd, fila); com `! ` "NÃO feche o terminal: <o que ainda depende dele>" quando houver processo preso à sessão (background da sessão, espera minha, pergunta pendente).
+- Use "Próximo" para um passo de fato previsto e "Sua resposta" só quando houver uma decisão ou informação necessária do usuário. Faça a pergunta em texto livre.
+- Fim da sua parte: comece a última linha com "Situação:" e diga se terminou, falhou, aguarda resposta ou segue em execução. Use `+ ` com "Pode fechar o terminal" quando não há trabalho dependente dele (por exemplo, quando o vigia `continua`, timer, systemd ou fila assume). Use `! ` com "NÃO feche o terminal" quando um processo ou uma espera ativa depende da sessão. Uma pergunta pendente pode esperar no histórico quando a sessão puder ser retomada.
+- **Pendências do pedido inteiro antes da Situação (Nei, 09/12/2026: "se você disser que pode sair e que vai rodar sozinho, tem de ser tudo").** Antes da linha "Situação:", liste TUDO o que ainda falta do pedido/projeto (não só o passo de agora), uma linha por item, dizendo onde cada um fica:
+  - `+ ⚙️ sozinho: <o quê> — <quem leva: continua nº, timer, fila, cron> <quando>` (só se já estiver registrado; cite o registro);
+  - `+ 📱 no bot: <o quê> — <aprovação ou resposta que vai chegar no v3/inemaccbot>` (só se a mensagem já foi enviada);
+  - `! 🖥️ no terminal: <o quê>` (depende desta sessão);
+  - `! 🧠 precisa de você: <o quê>`.
+  Sem pendência nenhuma, escreva "Pendências: nenhuma".
+- **"Pode fechar o terminal" só quando todo item pendente for ⚙️ ou 📱.** Se houver qualquer 🖥️, use `! ` com "NÃO feche o terminal" e diga o quê. Se houver 🧠, diga se a pergunta espera aqui (sessão retomável) ou foi para o bot. Nunca diga "segue sozinho" de algo que não foi registrado em vigia, timer ou fila.
 - Exemplo:
   ```diff
   - Terminei: Clima do DIA publicado no lives10
   + Próximo: Clima no Mundo às 18:00
-  ! Sua resposta: publico também a versão com avatar?
-  + Pode fechar o terminal: o timer segue sem ele
+  + ⚙️ sozinho: Clima no Mundo — timer clima-mundo, 18:00
+  + 📱 no bot: aprovação da versão com avatar — pergunta enviada ao v3 (msg 2871)
+  + Situação: terminei minha parte. Pode fechar o terminal: o resto é do timer e a sua resposta vai pelo bot.
   ```
 - No bot (Telegram) os avisos são texto normal, sem bloco diff.
