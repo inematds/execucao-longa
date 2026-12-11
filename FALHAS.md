@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-11 | Com autoCompactWindow "auto" no Opus 5.5, o hook media as faixas contra ~967 mil (doc), mas o Claude Code compacta perto de ~400 mil (statusLine: 196 mil = 49%); os avisos de 50/70/85% chegariam tarde demais ou nunca | 1.14.10: janela_nativa() lê ctx_tokens/ctx_pct do retrato da barra (≤15 min, pct ≥5) e usa como base; LONGRUN_TETO continua vencendo | infra |
 | 2026-12-07 | handoff só pedido na faixa 2 (~280 mil) ou por ociosidade: sessão parada entre 150 e 280 mil chegava ao bloqueio da pausa sem handoff fresco (crítica do Nei) | marco fixo: pedir o handoff ao passar de 150 mil e a cada +50 mil (`LONGRUN_HANDOFF_TOKENS`/`_PASSO`) + 2 testes (1.14.9) | infra |
 | 2026-12-06 | sessão com 187 mil (google-free) parada 1 h: o bloqueio da pausa disparou (≥ 150 mil), mas o handoff por ociosidade só agenda com ≥ 200 mil; ficou sem handoff e gravou com o cache vencido | `LONGRUN_OCIOSO_TOKENS` passa a seguir `LONGRUN_PAUSA_TOKENS` (150 mil) + teste (1.13.9) | infra |
 | 2026-12-04 | reenvio depois da pausa mandava gravar handoff mesmo com o da cópia ociosa já gravado (22:52), gerando handoff duplicado | `medir_pausa` passa a olhar `st["handoff_ocioso"]` gravado depois do início da pausa (1.13.8) + teste | infra |

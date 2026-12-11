@@ -703,3 +703,27 @@ def test_handoff_150_mil_em_execucao_longa(tmp_path):
     a.linhas(assistente(170_000))
     texto = ctx(a.run("PostToolUse"))
     assert "Passou de 150 mil" in texto and "grave o handoff AGORA" in texto
+
+
+def test_janela_nativa_vem_do_retrato_da_barra(tmp_path, monkeypatch):
+    """1.14.10: base da compactação = ctx_tokens*100/ctx_pct do retrato que a statusLine grava."""
+    est = tmp_path / "estado"; est.mkdir()
+    sid = "abcd1234-0000"
+    monkeypatch.setenv("TERMINAIS_DIR", str(tmp_path))
+    (est / f"{sid}.json").write_text(json.dumps({"ctx_pct": 49, "ctx_tokens": 195765, "em": time.time()}))
+    assert hook.janela_nativa(sid) == 399520
+    (est / f"{sid}.json").write_text(json.dumps({"ctx_pct": 49, "ctx_tokens": 195765, "em": time.time() - 3600}))
+    assert hook.janela_nativa(sid) == 0          # retrato velho
+    (est / f"{sid}.json").write_text(json.dumps({"ctx_pct": 3, "ctx_tokens": 30000, "em": time.time()}))
+    assert hook.janela_nativa(sid) == 0          # pct pequeno demais
+    assert hook.janela_nativa("../etc") == 0
+
+
+def test_subiu_faixa_usa_janela_nativa(tmp_path, monkeypatch):
+    monkeypatch.setattr(hook, "uso_contexto", lambda t: (200_000, 967_000))
+    monkeypatch.setattr(hook, "janela_nativa", lambda sid: 400_000)
+    monkeypatch.delenv("LONGRUN_TETO", raising=False)
+    nivel, pct, tok, janela = hook.subiu_faixa({"session_id": "abcd1234-0000"}, {})
+    assert (janela, round(pct), nivel) == (400_000, 50, 1)
+    monkeypatch.setenv("LONGRUN_TETO", "300000")   # teto manual continua vencendo
+    assert hook.subiu_faixa({"session_id": "abcd1234-0000"}, {})[3] == 967_000

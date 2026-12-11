@@ -59,7 +59,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.14.9"
+VERSAO = "1.14.10"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -352,9 +352,29 @@ def pedido_medir(d, raiz, modo, tok=0):
             + cmd + " . Repita em uma linha a 'Nota da retomada' que o script imprimir e só então siga. ")
 
 
+def janela_nativa(sid):
+    """Ponto de compactação que o próprio Claude Code informa (1.14.10). Desde a 2.1.336 o
+    context_window.used_percentage da statusLine é medido contra a auto-compactação; a barra grava
+    ctx_pct e ctx_tokens no retrato da sessão (terminais/estado/<sid>.json). Base = tokens*100/pct.
+    Retrato com mais de 15 min ou pct < 5 (arredondamento grosso) → 0, e vale a conta das settings."""
+    if not re.fullmatch(r"[A-Za-z0-9-]{8,64}", sid or ""):
+        return 0
+    pasta = os.environ.get("TERMINAIS_DIR") or os.path.expanduser("~/.local/share/inema/terminais")
+    try:
+        r = json.load(open(os.path.join(pasta, "estado", sid + ".json")))
+        pct, tok, em = r.get("ctx_pct"), r.get("ctx_tokens"), r.get("em", 0)
+        if time.time() - float(em) > 900 or not isinstance(pct, (int, float)) or pct < 5 or not tok:
+            return 0
+        return int(int(tok) * 100 / pct)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+
+
 def subiu_faixa(d, st):
     """(nível novo, %, tokens, janela) quando o contexto entra numa faixa acima da última avisada; nível 0 se não."""
     tok, janela = uso_contexto(d.get("transcript_path", ""))
+    if janela and not env_int("LONGRUN_TETO", 0):
+        janela = janela_nativa(d.get("session_id", "")) or janela
     if not janela:
         return 0, 0, 0, 0
     pct = 100 * tok / janela
