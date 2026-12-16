@@ -1,0 +1,25 @@
+{
+ "versao": 1,
+ "videos": [
+  {
+   "id": "CzD6n8nfKzk",
+   "tipo": "explicativo",
+   "formato": "16:9",
+   "idioma": "pt",
+   "titulo": "Claude Code e Codex por horas: quem decide que acabou é o teste",
+   "data": "2026-10-10",
+   "canal": "",
+   "fonte": "auto"
+  },
+  {
+   "id": "Jv9QHUQQi0Q",
+   "tipo": "explicativo",
+   "formato": "16:9",
+   "idioma": "pt",
+   "titulo": "",
+   "data": "",
+   "canal": "",
+   "fonte": "pagina"
+  }
+ ]
+}
