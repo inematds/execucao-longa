@@ -679,8 +679,10 @@ def test_avisos_somam_ao_texto_do_clear(tmp_path):
 
 
 def test_handoff_ao_passar_de_150_mil_e_a_cada_50_mil(tmp_path):
-    """1.14.9 (Nei, 07/12/2026): handoff sempre que passar de 150 mil, mesmo abaixo da faixa 2."""
+    """1.14.9 (Nei, 07/12/2026): handoff sempre que passar de 150 mil, mesmo abaixo da faixa 2.
+    Desde a 1.14.11 só com LONGRUN_HANDOFF_TOKENS ligado."""
     a = Ambiente(tmp_path)
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "150000"
     a.linhas(assistente(140_000))
     assert a.run("PostToolUse") == {}
     a.linhas(assistente(160_000))
@@ -700,9 +702,30 @@ def test_handoff_150_mil_em_execucao_longa(tmp_path):
     lr = a.proj / "longrun" / "x"
     lr.mkdir(parents=True)
     (lr / "state.md").write_text("em andamento")
+    a.env["LONGRUN_HANDOFF_TOKENS"] = "150000"
     a.linhas(assistente(170_000))
     texto = ctx(a.run("PostToolUse"))
     assert "Passou de 150 mil" in texto and "grave o handoff AGORA" in texto
+
+
+def test_handoff_so_na_faixa_2_por_padrao(tmp_path):
+    """1.14.11 (Nei, 15/12/2026): sem LONGRUN_HANDOFF_TOKENS, 150/200/250 mil não pedem handoff; só a faixa 2 (70%)."""
+    a = Ambiente(tmp_path)
+    for tok in (160_000, 205_000, 255_000, 520_000):  # até ~54% do ponto de compactação (~967 mil)
+        a.linhas(assistente(tok))
+        assert a.run("PostToolUse") == {}
+        assert a.run("UserPromptSubmit") == {}
+    a.linhas(assistente(700_000))  # ~72%: faixa 2
+    assert "grave o handoff AGORA" in ctx(a.run("PostToolUse"))
+
+
+def test_execucao_longa_sem_marco_por_padrao(tmp_path):
+    a = Ambiente(tmp_path)
+    lr = a.proj / "longrun" / "x"
+    lr.mkdir(parents=True)
+    (lr / "state.md").write_text("em andamento")
+    a.linhas(assistente(170_000))
+    assert a.run("PostToolUse") == {}
 
 
 def test_janela_nativa_vem_do_retrato_da_barra(tmp_path, monkeypatch):

@@ -2,8 +2,9 @@
 """Hook do Claude Code para execuções longas, handoff conferido e sessão parada (cache vencido).
 
 Em QUALQUER sessão (sem longrun ativo):
-  PostToolUse / UserPromptSubmit → ao passar de 150 mil tokens (e a cada 50 mil a mais, 1.14.9) e nas faixas 2 e 3: grave o handoff agora (skill session-handoff),
-      enquanto o cache ainda está quente; na faixa 3 também sugira sessão nova.
+  PostToolUse / UserPromptSubmit → nas faixas 2 e 3 (70% e 85% do ponto de compactação): grave o handoff agora (skill session-handoff),
+      enquanto o cache ainda está quente; na faixa 3 também sugira sessão nova. (1.14.11: o pedido por marco de tokens, 150 mil + 50 mil,
+      fica desligado por padrão; LONGRUN_HANDOFF_TOKENS=150000 religa.)
   SessionStart (compact)        → houve compactação: releia o handoff recente desta sessão junto com o resumo (ou grave um, se não houver); na 3ª compactação da
       mesma sessão, peça também sessão nova (/clear + /prime).
   Conferência do handoff        → depois de cada pedido, o hook procura na transcrição uma gravação em
@@ -52,14 +53,14 @@ Depois de uma compactação a % cai e as faixas voltam a valer.
 Ajustes por ambiente: LONGRUN_FAIXAS="50,70,85"  LONGRUN_TETO=<tokens>  LONGRUN_JANELA=<força a janela>
   LONGRUN_PAUSA_MIN=60  LONGRUN_PAUSA_TOKENS=150000 (0 desliga o bloqueio)  LONGRUN_DEBUG=<arquivo>
   LONGRUN_OCIOSO_MIN=45  LONGRUN_OCIOSO_TOKENS=LONGRUN_PAUSA_TOKENS (150000; 0 desliga; 1.13.9: igual ao bloqueio da pausa)  LONGRUN_CACHE_MIN=55
-  LONGRUN_HANDOFF_TOKENS=150000 (1.14.9: pede o handoff ao passar daqui e de novo a cada LONGRUN_HANDOFF_PASSO=50000; 0 desliga)
+  LONGRUN_HANDOFF_TOKENS=0 (1.14.11: desligado; >0 religa o pedido da 1.14.9, ao passar daqui e de novo a cada LONGRUN_HANDOFF_PASSO=50000)
   LONGRUN_CONTINUO_TOKENS=0 (o pedido antigo no Stop; >0 religa)  LONGRUN_CONTINUO_MIN=30
   Testes: LONGRUN_AGENDAR_ARQ=<arquivo> registra o agendamento sem systemd; LONGRUN_CLAUDE_CMD troca o claude da cópia.
 O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar uma chamada de ferramenta depois.
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.14.10"
+VERSAO = "1.14.11"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -389,8 +390,11 @@ def passou_handoff(st, tok):
     """1.14.9 (Nei, 07/12/2026: "tem que salvar o handoff sempre que passar de 150 mil"): True quando o contexto
     cruza LONGRUN_HANDOFF_TOKENS (150 mil) ou mais um LONGRUN_HANDOFF_PASSO (50 mil) acima dele. Antes o handoff só
     era pedido na faixa 2 (~280 mil com a janela de 400 mil), e uma sessão parada entre 150 e 280 mil ficava sem ele.
-    Devolve o marco cruzado (tokens) ou 0."""
-    piso = env_int("LONGRUN_HANDOFF_TOKENS", 150_000)
+    Devolve o marco cruzado (tokens) ou 0.
+    1.14.11 (Nei, 15/12/2026: "corrige para pedir só em 70%"): desligado por padrão. Numa conversa a 22% do ponto de
+    compactação o marco pediu handoff três vezes (150, 200 e 250 mil). O pedido fica só nas faixas 2 e 3; a sessão
+    parada entre 150 mil e a faixa 2 segue coberta pelo handoff por ociosidade (LONGRUN_OCIOSO_TOKENS)."""
+    piso = env_int("LONGRUN_HANDOFF_TOKENS", 0)
     if not piso or tok < piso:
         st["marco_handoff"] = 0  # cai depois de compactar → volta a valer
         return 0
