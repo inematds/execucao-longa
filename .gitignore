@@ -6,3 +6,6 @@ longrun/*/teste-final.log
 longrun/*/.loop.lock
 __pycache__/
 .pytest_cache/
+
+# anotações de sessão: só nesta máquina, o repositório é público (Nei, 22/12/2026)
+/handoffs/
