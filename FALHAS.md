@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2026-12-25 | Na volta de uma sessão recém-compactada o hook avisou "83% do ponto de compactação" (582 mil) com ~107 mil reais: `uso_contexto` pegava o último `usage`, que era de antes da compactação; o agente gravou handoff fora de hora e pediu /compact à toa | 1.14.12: achando o `compact_boundary` antes de um `usage`, vale o `postTokens` dele; 3 testes novos | infra |
 | 2026-12-15 | Conversa a 22–40% do ponto de compactação recebeu três pedidos de handoff (marcos de 150, 200 e 250 mil tokens) mais as cobranças "AINDA NÃO FOI GRAVADO"; o agente gravou um handoff fora de hora (crítica do Nei: "estamos a 27% apenas") | 1.14.11: `LONGRUN_HANDOFF_TOKENS` passa a 0 por padrão; pedido de handoff só nas faixas 2 e 3 (70% e 85%); o marco continua disponível pela variável | prompt + infra |
 | 2026-12-11 | Com autoCompactWindow "auto" no Opus 5.5, o hook media as faixas contra ~967 mil (doc), mas o Claude Code compacta perto de ~400 mil (statusLine: 196 mil = 49%); os avisos de 50/70/85% chegariam tarde demais ou nunca | 1.14.10: janela_nativa() lê ctx_tokens/ctx_pct do retrato da barra (≤15 min, pct ≥5) e usa como base; LONGRUN_TETO continua vencendo | infra |
 | 2026-12-07 | handoff só pedido na faixa 2 (~280 mil) ou por ociosidade: sessão parada entre 150 e 280 mil chegava ao bloqueio da pausa sem handoff fresco (crítica do Nei) | marco fixo: pedir o handoff ao passar de 150 mil e a cada +50 mil (`LONGRUN_HANDOFF_TOKENS`/`_PASSO`) + 2 testes (1.14.9) | infra |

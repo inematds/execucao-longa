@@ -60,7 +60,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.14.11"
+VERSAO = "1.14.12"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -185,11 +185,27 @@ def ponto_compactacao(janela, modelo=""):
     return janela * 967 // 1000
 
 
+def tokens_pos_compactacao(ln):
+    """postTokens se a linha for mesmo o registro de compactação; None se só cita o termo (texto, saída de ferramenta)."""
+    try:
+        d = json.loads(ln)
+        if d.get("type") != "system" or d.get("subtype") != "compact_boundary":
+            return None
+        return int((d.get("compactMetadata") or {}).get("postTokens") or 0)
+    except (ValueError, AttributeError, TypeError):
+        return None
+
+
 def uso_contexto(transcript):
-    """(tokens, janela efetiva) do último usage da transcrição; lê só o fim do arquivo."""
+    """(tokens, janela efetiva) do último usage da transcrição; lê só o fim do arquivo.
+    1.14.12 (25/12/2026): usage anterior à última compactação não vale. Até sair a 1ª resposta depois dela, os
+    tokens são o postTokens do compact_boundary (0 se não vier); o usage velho só diz o modelo."""
     for janela_leitura in (2 << 20, 32 << 20):
         linhas, inteiro = fim_transcricao(transcript, janela_leitura)
+        pos = None
         for ln in reversed(linhas):
+            if pos is None and b'"compact_boundary"' in ln:
+                pos = tokens_pos_compactacao(ln)
             if b'"usage"' not in ln:
                 continue
             try:
@@ -199,6 +215,8 @@ def uso_contexto(transcript):
                 continue
             tok = u.get("input_tokens", 0) + u.get("cache_read_input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
             modelo = (m.get("model") or "").lower()
+            if pos is not None:
+                tok = pos
             janela = env_int("LONGRUN_JANELA", 0) or (200_000 if "haiku" in modelo and tok <= 200_000 else 1_000_000)
             return tok, ponto_compactacao(janela, modelo)
         if inteiro:

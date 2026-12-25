@@ -750,3 +750,30 @@ def test_subiu_faixa_usa_janela_nativa(tmp_path, monkeypatch):
     assert (janela, round(pct), nivel) == (400_000, 50, 1)
     monkeypatch.setenv("LONGRUN_TETO", "300000")   # teto manual continua vencendo
     assert hook.subiu_faixa({"session_id": "abcd1234-0000"}, {})[3] == 967_000
+
+
+def compactacao(**meta):
+    return {"type": "system", "subtype": "compact_boundary", "timestamp": iso(time.time()), "compactMetadata": meta}
+
+
+def test_usage_de_antes_da_compactacao_nao_conta(tmp_path):
+    """1.14.12: 582 mil de antes da compactação viravam "83%" na volta, com ~107 mil reais (25/12/2026)."""
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(900_000), compactacao(preTokens=900_000, postTokens=29_369))
+    assert hook.uso_contexto(str(a.tr))[0] == 29_369
+    assert "ponto de compactação" not in ctx(a.run("UserPromptSubmit", prompt="oi"))
+    a.linhas(assistente(107_544))                # 1ª resposta depois: volta a valer o usage
+    assert hook.uso_contexto(str(a.tr))[0] == 107_544
+
+
+def test_compactacao_sem_post_tokens_vale_zero(tmp_path):
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(900_000), compactacao(preTokens=900_000))
+    assert hook.uso_contexto(str(a.tr))[0] == 0
+
+
+def test_texto_que_cita_compact_boundary_nao_zera_a_medida(tmp_path):
+    a = Ambiente(tmp_path)
+    a.linhas(assistente(900_000), {"type": "user", "message": {"content": "subtype"}, "x": "compact_boundary"},
+             {"type": "user", "message": {"content": [{"type": "tool_result", "content": '{"subtype": "compact_boundary"}'}]}})
+    assert hook.uso_contexto(str(a.tr))[0] == 900_000
