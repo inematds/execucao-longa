@@ -92,7 +92,10 @@ copia "$DESTINO/espelho/arquivo" .local/share/execucao-longa/arquivo/./   # sess
 # bancos SQLite do Codex: cópia consistente
 for B in "$HOME"/.codex/{memories_*,goals_*,thread_history_*,state_*}.sqlite; do
   [ -f "$B" ] || continue
-  python3 - "$B" "$DESTINO/fotos/$DIA/$(basename "$B")" <<'PY' || falha "sqlite $(basename "$B")"
+  N=$(basename "$B")
+  # o histórico de conversas é grande (GB): uma cópia só no espelho, não uma por dia
+  case $N in thread_history_*) SAI="$DESTINO/espelho/codex/$N";; *) SAI="$DESTINO/fotos/$DIA/$N";; esac
+  { rm -f "$SAI.tmp"; python3 - "$B" "$SAI.tmp" <<'PY' && mv "$SAI.tmp" "$SAI"; } || { rm -f "$SAI.tmp"; falha "sqlite $N"; }
 import sqlite3, sys
 o = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True); d = sqlite3.connect(sys.argv[2])
 o.backup(d); d.close()

@@ -83,3 +83,17 @@ def test_duas_reducoes_no_mesmo_dia_guardam_as_duas(tmp_path):
         rodar(home, destino)
     guardados = {f.read_text() for f in (destino / "versoes").rglob("a.jsonl*")}
     assert guardados == {"versao um longa", "versao tres ainda mais longa"}
+
+
+def test_historico_sqlite_tem_uma_copia_so_e_volta_na_restauracao(tmp_path):
+    home, destino, volta = tmp_path / "home", tmp_path / "destino", tmp_path / "volta"
+    escrever(home, ".claude/projects/p/a.jsonl", "x")
+    escrever(home, ".claude/CLAUDE.md", "regras")
+    (home / ".codex").mkdir()
+    db = sqlite3.connect(home / ".codex/thread_history_1.sqlite")
+    db.execute("create table t(x)"); db.commit(); db.close()
+    rodar(home, destino)
+    assert (destino / "espelho/codex/thread_history_1.sqlite").exists()
+    assert not list((destino / "fotos").rglob("thread_history*"))
+    rodar(home, destino, "restaurar", str(volta))
+    assert (volta / ".codex/thread_history_1.sqlite").exists()
