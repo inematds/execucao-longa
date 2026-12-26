@@ -143,6 +143,20 @@ Cada sessão é contada à parte: duas sessões paradas mostram o aviso uma vez 
 
 Muitas tarefas pequenas e um backlog que cresce? Use o **modo fila** (plano §5.4).
 
+## Backup das sessões em outro disco
+
+`tools/backup-sessoes.sh` copia sessões, memórias, regras e skills do Claude Code e do Codex. O espelho nunca apaga; a configuração vira um pacote por dia. Os chats do claude.ai não entram.
+
+Cuidados: saem só os arquivos de credenciais mais comuns (`.env`, `auth.json`, `token.json`, `credentials.json`); chaves dentro de configurações, conversas ou do histórico de arquivos continuam na cópia. Quando um arquivo encolhe na origem, a versão anterior fica em `versoes/`. Só lê `~/.claude` e `~/.codex`. Ponha `MONTAGEM=/mnt/outro-disco` no arquivo de configuração para não gravar com o disco desmontado.
+
+```bash
+mkdir -p ~/.config && printf 'DESTINO=/mnt/outro-disco/sessoes\nMONTAGEM=/mnt/outro-disco\n' > ~/.config/backup-sessoes.conf
+tools/backup-sessoes.sh                              # primeira cópia (pode levar horas)
+tools/backup-sessoes.sh restaurar ~/teste-de-volta   # testar a volta
+cp tools/systemd/backup-sessoes.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now backup-sessoes.timer   # todo dia às 03:30
+```
+
 ## O que tem aqui
 
 | | |

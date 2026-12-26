@@ -318,6 +318,14 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <div class="card" style="margin-top:18px"><h3>Manutenção</h3><p>Para achar algo dito em qualquer sessão (Codex ou Claude): <code>recall "termo" --projeto X --desde AAAA-MM-DD</code>. Alertas do vigia ficam em <code>~/.local/state/execucao-longa/alertas.log</code> (e no notify-send). <code>tools/arquivar-sessoes.py</code> mostra quanto espaço as sessões antigas ocupam; com <code>--aplicar</code> comprime e com <code>--restaurar</code> devolve. Exemplo completo de execução: <code>longrun/2026-10-01-medir-sessao/</code>.</p></div>
 </div></section>
 
+<section id="backup-sessoes"><div class="wrap">
+  <h2>O histórico também precisa de cópia</h2>
+  <p>As conversas com o Claude Code e o Codex, as memórias e as regras que você ensinou ficam em pastas no seu computador e não vão para o GitHub. Se o disco falhar, esse trabalho se perde. A camada extra é uma cópia diária, em outro disco, que não apaga o que a ferramenta limpa com o tempo.</p>
+  <p><b>Para começar, cole este pedido no Claude Code ou no Codex:</b></p>
+  <p><code>Analise o projeto github.com/inematds/execucao-longa e monte nesta máquina o backup diário das sessões em outro disco. Antes de mexer, diga o que será copiado, e no fim teste a restauração.</code></p>
+  <p>Atenção: conversa pode conter chave ou senha colada, então só você deve ter acesso à cópia. E um disco na mesma máquina não protege contra perda ou roubo da máquina.</p>
+</div></section>
+
 <section id="criterios"><div class="wrap">
   <span class="chip">Critério de pronto</span>
   <h2>Como saber se um critério de sucesso é bom</h2>

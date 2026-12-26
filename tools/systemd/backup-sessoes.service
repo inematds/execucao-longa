@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup das sessões do Claude Code e do Codex
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash %h/projetos/execucao-longa/tools/backup-sessoes.sh
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=4G
+# a primeira cópia pode levar muitas horas
+TimeoutStartSec=24h

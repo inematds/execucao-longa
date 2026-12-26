@@ -142,6 +142,20 @@ Cada sesión cuenta aparte: dos sesiones detenidas muestran el aviso una vez cad
 
 ¿Muchas tareas pequeñas y un backlog que crece? Usa el **modo cola** (plan §5.4).
 
+## Copia de seguridad de las sesiones en otro disco
+
+`tools/backup-sessoes.sh` copia sesiones, memorias, reglas y skills de Claude Code y de Codex. El espejo nunca borra; la configuración se convierte en un paquete por día. Los chats de claude.ai no se incluyen.
+
+Cuidados: solo se excluyen los archivos de credenciales más comunes (`.env`, `auth.json`, `token.json`, `credentials.json`); las claves dentro de configuraciones, conversaciones o del historial de archivos siguen en la copia. Cuando un archivo se reduce en el origen, la versión anterior queda en `versoes/`. Solo lee `~/.claude` y `~/.codex`. Pon `MONTAGEM=/mnt/outro-disco` en el archivo de configuración para no escribir con el disco desmontado.
+
+```bash
+mkdir -p ~/.config && printf 'DESTINO=/mnt/outro-disco/sessoes\nMONTAGEM=/mnt/outro-disco\n' > ~/.config/backup-sessoes.conf
+tools/backup-sessoes.sh                              # primera copia (puede tardar horas)
+tools/backup-sessoes.sh restaurar ~/teste-de-volta   # probar la restauración
+cp tools/systemd/backup-sessoes.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now backup-sessoes.timer   # todos los días a las 03:30
+```
+
 ## Qué hay aquí
 
 | | |

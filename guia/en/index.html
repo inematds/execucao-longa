@@ -318,6 +318,14 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <div class="card" style="margin-top:18px"><h3>Maintenance</h3><p>To find something said in any session (Codex or Claude): <code>recall "term" --projeto X --desde YYYY-MM-DD</code>. Watchdog alerts go to <code>~/.local/state/execucao-longa/alertas.log</code> (and notify-send). <code>tools/arquivar-sessoes.py</code> shows how much space old sessions take; <code>--aplicar</code> compresses them and <code>--restaurar</code> brings one back. Full run example: <code>longrun/2026-10-01-medir-sessao/</code>.</p></div>
 </div></section>
 
+<section id="backup-sessoes"><div class="wrap">
+  <h2>Your history needs a copy too</h2>
+  <p>Your conversations with Claude Code and Codex, the memories, and the rules you've taught them live in folders on your computer and don't go to GitHub. If the disk fails, that work is lost. The extra layer is a daily copy, on another disk, that doesn't delete what the tool cleans up over time.</p>
+  <p><b>To get started, paste this request into Claude Code or Codex:</b></p>
+  <p><code>Analyze the project github.com/inematds/execucao-longa and set up on this machine a daily backup of the sessions to another disk. Before changing anything, tell me what will be copied, and at the end, test the restore.</code></p>
+  <p>Caution: a conversation may contain a pasted key or password, so only you should have access to the copy. And a disk in the same machine doesn't protect against loss or theft of the machine.</p>
+</div></section>
+
 <section id="criterios"><div class="wrap">
   <span class="chip">Done criteria</span>
   <h2>How to tell a good success criterion</h2>

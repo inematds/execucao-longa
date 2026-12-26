@@ -142,6 +142,20 @@ Each session counts separately: two idle sessions show the warning once each. Tu
 
 Many small tasks and a growing backlog? Use **queue mode** (plan §5.4).
 
+## Backing up sessions to another disk
+
+`tools/backup-sessoes.sh` copies Claude Code and Codex sessions, memories, rules, and skills. The mirror never deletes anything; the configuration is packed into one archive per day. claude.ai chats are not included.
+
+Caveats: only the most common credential files are left out (`.env`, `auth.json`, `token.json`, `credentials.json`); keys inside settings, conversations or file history remain in the copy. When a file shrinks at the source, the previous version is kept in `versoes/`. It only reads `~/.claude` and `~/.codex`. Set `MONTAGEM=/mnt/outro-disco` in the config file so nothing is written while the disk is unmounted.
+
+```bash
+mkdir -p ~/.config && printf 'DESTINO=/mnt/outro-disco/sessoes\nMONTAGEM=/mnt/outro-disco\n' > ~/.config/backup-sessoes.conf
+tools/backup-sessoes.sh                              # first copy (may take hours)
+tools/backup-sessoes.sh restaurar ~/teste-de-volta   # test the restore
+cp tools/systemd/backup-sessoes.* ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now backup-sessoes.timer   # every day at 03:30
+```
+
 ## What's here
 
 | | |
