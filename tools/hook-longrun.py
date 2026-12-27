@@ -663,8 +663,11 @@ def agendar(unidade, minutos, cmd):
     subprocess.run(["systemctl", "--user", "stop", f"{unidade}.timer", f"{unidade}.service"],
                    capture_output=True, timeout=10)
     env = [f"--setenv={k}={os.environ[k]}" for k in ("PATH", "HOME", "LONGRUN_ESTADO") if os.environ.get(k)]
+    # Hora fixa (--on-calendar), não contagem (--on-active): cada daemon-reload zera a contagem, e numa máquina que
+    # recarrega toda hora o timer nunca chegava antes de o cache vencer (27/12/2026).
+    quando = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() + minutos * 60))
     subprocess.run(["systemd-run", "--user", "--quiet", "--collect", f"--unit={unidade}",
-                    f"--on-active={minutos}m", *env, *cmd], capture_output=True, timeout=10)
+                    f"--on-calendar={quando}", "--timer-property=AccuracySec=1s", *env, *cmd], capture_output=True, timeout=10)
 
 
 def agendar_ocioso(d, st, raiz):
@@ -805,9 +808,9 @@ def medir_pausa(d, st, raiz):
         avisa += (f" O handoff desta pausa já foi gravado sozinho às {hora(auto['t'])} ({rel_auto}): NÃO grave outro. "
                   "Se precisar de contexto, releia esse arquivo e siga o pedido.")
     elif not meu_handoff(t, raiz) and not meu_handoff(t, raiz_handoff(raiz) or raiz):
-        avisa += (" Esta sessão NÃO tem handoff gravado: antes de seguir com o pedido, grave o handoff (skill session-handoff; "
-                  f"se o projeto não tiver a pasta handoffs/, use --raiz {CENTRAL} e um --repo para cada repositório "
-                  "onde o trabalho aconteceu), diga em uma linha onde gravou e continue o pedido.")
+        # Nei, 27/12/2026: gravar na volta não poupa nada (o cache já venceu) e, sem /clear, é só gasto e demora.
+        avisa += (" Esta sessão não tem handoff gravado: NÃO grave agora; atenda o pedido direto e termine lembrando em uma "
+                  "linha que, se o usuário for dar /clear, dá para rodar /session-handoff antes.")
     return juntar(avisa, medir)
 
 

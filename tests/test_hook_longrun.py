@@ -131,13 +131,13 @@ def test_pausa_bloqueia_uma_vez(tmp_path):
     assert a.run("UserPromptSubmit", prompt="oi").get("decision") is None  # reenviar passa
 
 
-def test_reenvio_depois_da_pausa_avisa_o_agente_e_pede_handoff(tmp_path):
-    """1.12.7: o aviso do bloqueio só aparecia ao usuário; no reenvio o agente agora sabe e, sem handoff, grava."""
+def test_reenvio_depois_da_pausa_avisa_o_agente_sem_mandar_gravar(tmp_path):
+    """1.12.7: o aviso do bloqueio só aparecia ao usuário; no reenvio o agente agora sabe; sem handoff, atende o pedido sem gravar."""
     a = Ambiente(tmp_path)
     a.linhas(assistente(200_000, quando=time.time() - 2 * 3600))
     assert a.run("UserPromptSubmit", prompt="oi").get("decision") == "block"
     texto = ctx(a.run("UserPromptSubmit", prompt="oi"))
-    assert "reenviou" in texto and "NÃO tem handoff" in texto
+    assert "reenviou" in texto and "NÃO grave agora" in texto
     assert "reenviou" not in ctx(a.run("UserPromptSubmit", prompt="oi"))  # uma vez só por pausa
 
 
@@ -153,7 +153,7 @@ def test_reenvio_com_handoff_ocioso_nao_pede_outro(tmp_path):
     st["handoff_ocioso"] = {"t": time.time() - 3600, "arquivo": rel}
     arq.write_text(json.dumps(st))
     texto = ctx(a.run("UserPromptSubmit", prompt="oi"))
-    assert "reenviou" in texto and "NÃO tem handoff" not in texto and "NÃO grave outro" in texto and rel in texto
+    assert "reenviou" in texto and "NÃO grave agora" not in texto and "NÃO grave outro" in texto and rel in texto
 
 
 def test_pausa_curta_ou_contexto_pequeno_nao_bloqueia(tmp_path):
