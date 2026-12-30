@@ -60,7 +60,7 @@ O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar 
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.14.12"
+VERSAO = "1.14.13"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -76,6 +76,7 @@ def env_int(nome, padrao):
 
 AVISOS_ARQ = pathlib.Path(__file__).resolve().parent.parent / "regras" / "avisos-terminal.md"
 AVISOS = ""  # 1.13.7: preenchido no SessionStart de sessão interativa; saida() anexa ao additionalContext
+REINICIO = ()  # 1.14.13: (contexto, aviso na tela) quando a máquina reiniciou depois da última resposta
 
 
 def avisos_terminal():
@@ -92,9 +93,39 @@ def avisos_terminal():
         return ""
 
 
+def reinicio(d):
+    """1.14.13 (Nei, 30/12/2026): "se for dado anterior teria que colocar um novo dado quando subir e recuperar". A sessão volta
+    mostrando "segue rodando, pode fechar" de antes da queda. Se a máquina ligou depois da última resposta, diz isso na tela
+    e manda conferir tudo de novo. Para de avisar assim que houver uma resposta depois da partida."""
+    if d.get("source") != "resume":
+        return ()
+    try:
+        ligou = float(os.environ.get("LONGRUN_LIGOU") or re.search(r"^btime (\d+)", pathlib.Path("/proc/stat").read_text(), re.M)[1])
+    except (OSError, TypeError, ValueError):
+        return ()
+    ultima = ultima_resposta(d.get("transcript_path", ""))
+    if not ultima or ultima >= ligou:
+        return ()
+    def quando(e):
+        return time.strftime("%H:%M" if time.time() - e < 64800 else "%d/%m %H:%M", time.localtime(e))
+    return (f"O COMPUTADOR REINICIOU às {quando(ligou)}, depois da sua última resposta ({quando(ultima)}). O quadro que está na "
+            "conversa é de ANTES da queda e pode estar errado: serviços de systemd-run, renders e sessões em curso morrem com a "
+            "máquina. Na próxima resposta, antes de qualquer coisa, confira de verdade cada item que você disse que seguia "
+            "sozinho, religue o que morreu (só o que esta sessão registrou) e dê um quadro novo, dizendo o que caiu, o que "
+            "voltou e o que falta. Nunca repita o quadro antigo.",
+            f"⚠️ O computador reiniciou às {quando(ligou)}. O que está escrito acima é das {quando(ultima)}, de antes da queda, e "
+            "pode não valer mais. Escreva \"como está\" que eu confiro tudo e dou o quadro novo.")
+
+
 def saida(obj):
-    global AVISOS
+    global AVISOS, REINICIO
     h = obj.get("hookSpecificOutput")
+    if REINICIO:
+        if not h:
+            h = obj["hookSpecificOutput"] = {"hookEventName": "SessionStart", "additionalContext": ""}
+        h["additionalContext"] = "\n\n".join(x for x in (REINICIO[0], h.get("additionalContext", "")) if x)
+        obj["systemMessage"] = "\n".join(x for x in (REINICIO[1], obj.get("systemMessage", "")) if x)
+        REINICIO = ()
     if AVISOS and h and h.get("hookEventName") == "SessionStart":
         h["additionalContext"] = "\n\n".join(x for x in (h.get("additionalContext", ""), AVISOS) if x)
         AVISOS = ""
@@ -874,7 +905,7 @@ def sem_longrun(d, ev, st, raiz):
 
 
 def main():
-    global AVISOS
+    global AVISOS, REINICIO
     if len(sys.argv) == 6 and sys.argv[1] == "--ocioso":
         return modo_ocioso(sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]))
     try:
@@ -883,6 +914,7 @@ def main():
         return
     if d.get("hook_event_name") == "SessionStart":
         AVISOS = avisos_terminal()
+        REINICIO = reinicio(d) if AVISOS else ()
     tratar(d)
     if AVISOS:  # nenhum ramo emitiu: os avisos saem sozinhos
         saida({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": ""}})

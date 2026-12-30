@@ -777,3 +777,20 @@ def test_texto_que_cita_compact_boundary_nao_zera_a_medida(tmp_path):
     a.linhas(assistente(900_000), {"type": "user", "message": {"content": "subtype"}, "x": "compact_boundary"},
              {"type": "user", "message": {"content": [{"type": "tool_result", "content": '{"subtype": "compact_boundary"}'}]}})
     assert hook.uso_contexto(str(a.tr))[0] == 900_000
+
+
+def test_reinicio_depois_da_ultima_resposta_avisa_na_tela(tmp_path):
+    """1.14.13: a máquina ligou depois da última resposta → aviso na tela e ordem de conferir; senão, silêncio."""
+    a = Ambiente(tmp_path)
+    a.env.update({"LONGRUN_AVISOS": "", "CLAUDE_CODE_ENTRYPOINT": "cli"})
+    a.linhas(assistente(10_000))
+    agora = time.time()
+    a.env["LONGRUN_LIGOU"] = str(agora + 60)
+    r = a.run("SessionStart", source="resume")
+    assert "reiniciou" in r["systemMessage"] and "REINICIOU" in ctx(r) and "Terminei:" in ctx(r)
+    assert "systemMessage" not in a.run("SessionStart", source="startup")
+    a.env["CLAUDE_CODE_ENTRYPOINT"] = "sdk-cli"
+    assert "REINICIOU" not in json.dumps(a.run("SessionStart", source="resume"))
+    a.env["CLAUDE_CODE_ENTRYPOINT"] = "cli"
+    a.env["LONGRUN_LIGOU"] = str(agora - 7 * 86400)
+    assert "REINICIOU" not in json.dumps(a.run("SessionStart", source="resume"))
