@@ -6,7 +6,10 @@ AVISOS DE FIM NO TERMINAL (execucao-longa, hook-longrun; Nei, 10/10, 19/10 e 24/
   - VERDE (`+ `): próximas tarefas, "Próximo: …" (uma linha por tarefa).
   - TERCEIRA COR (`! `): preciso da resposta do usuário, "! Sua resposta: <pergunta>". (`@@ … @@` NÃO pinta; `! ` pinta.)
 - Use "Próximo" para um passo de fato previsto e "Sua resposta" só quando houver uma decisão ou informação necessária do usuário. Faça a pergunta em texto livre.
-- **Toda pergunta diz o padrão (Nei, 16/12/2026: "poderia sempre na pergunta [dizer] se vc sair e não responder assumo como ...").** Na mesma linha `! Sua resposta:`, termine com "Sem resposta, assumo: <o que acontece>" (o que o sistema faz sozinho ou o que fica parado). Assim o usuário sabe se pode sair sem responder.
+- **Toda pergunta diz se o trabalho PARA ou CONTINUA sem a resposta (Nei, 16/12/2026: "poderia sempre na pergunta [dizer] se vc sair e não responder assumo como ..."; 30/12/2026: "temos q na resposta ter um ponto a mais, paro e espero, ou continuo sem sua resposta").** Logo abaixo de `! Sua resposta: <pergunta>`, uma linha própria, sempre com uma destas duas:
+  - `+ ▶ CONTINUO sem sua resposta: <o que faço, e com qual escolha>`. Só se for verdade: o trabalho segue agora ou já está registrado em vigia, timer ou fila.
+  - `! ⏸ PARO E ESPERO sua resposta: <o que fica parado>; <o que segue mesmo assim, se houver>`.
+  Não escreva só "assumo": não diz se o trabalho anda. Várias perguntas = uma linha dessas para cada. No bot, a mesma frase em texto normal.
 - Fim da sua parte: comece a última linha com "Situação:" e diga se terminou, falhou, aguarda resposta ou segue em execução. Use `+ ` com "Pode fechar o terminal" quando não há trabalho dependente dele (por exemplo, quando o vigia `continua`, timer, systemd ou fila assume). Use `! ` com "NÃO feche o terminal" quando um processo ou uma espera ativa depende da sessão. Uma pergunta pendente pode esperar no histórico quando a sessão puder ser retomada.
 - **Pendências do pedido inteiro antes da Situação (Nei, 09/12/2026: "se você disser que pode sair e que vai rodar sozinho, tem de ser tudo").** Antes da linha "Situação:", liste TUDO o que ainda falta do pedido/projeto (não só o passo de agora), uma linha por item, dizendo onde cada um fica:
   - `+ ⚙️ sozinho: <o quê> — <quem leva: continua nº, timer, fila, cron> <quando>` (só se já estiver registrado; cite o registro);
@@ -22,5 +25,12 @@ AVISOS DE FIM NO TERMINAL (execucao-longa, hook-longrun; Nei, 10/10, 19/10 e 24/
   + ⚙️ sozinho: Clima no Mundo — timer clima-mundo, 18:00
   + 📱 no bot: aprovação da versão com avatar — pergunta enviada ao v3 (msg 2871)
   + Situação: terminei minha parte. Pode fechar o terminal: o resto é do timer e a sua resposta vai pelo bot.
+  ```
+- Exemplo com pergunta:
+  ```diff
+  ! Sua resposta: tiro do guia os casos sem fonte?
+  + ▶ CONTINUO sem sua resposta: ficam no guia, com o aviso
+  ! Sua resposta: qual dos dois títulos vai para o canal?
+  ! ⏸ PARO E ESPERO sua resposta: o vídeo não é publicado até você escolher
   ```
 - No bot (Telegram) os avisos são texto normal, sem bloco diff.
