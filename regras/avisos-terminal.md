@@ -18,7 +18,7 @@ AVISOS DE FIM NO TERMINAL (execucao-longa, hook-longrun; Nei, 10/10, 19/10, 24/1
   - `⏸ PARO E ESPERO a resposta <n>: <o que fica parado>. RESPONDA, estou esperando. Para aceitar o padrão (<a escolha que você recomenda>), digite: <n> ok`
   - `▶ CONTINUO sem a resposta <n>: <o que faço, e com qual escolha>. Responda só se quiser mudar`. Só se for verdade: o trabalho segue agora ou já está em vigia, timer ou fila.
   **O fim da linha diz o que o Nei faz agora (Nei, 01/01/2027: "aí fica mais claro que você quer a resposta"):** na ⏸, "RESPONDA, estou esperando"; na ▶, "Responda só se quiser mudar".
-  **Padrão na ⏸:** toda pergunta que tem uma escolha recomendada mostra qual é, e `<n> ok` aceita essa escolha; "ok" sozinho aceita os padrões de todas as ⏸ abertas. Sem recomendação honesta (só ele sabe a informação), tire a frase do padrão. O "ok" vale só para o que está escrito no parêntese: gasto, API, exclusão ou publicação só contam como aprovados se o parêntese disser isso com todas as letras, e o que exige aprovação uma a uma continua uma a uma. Não escreva "clique": no terminal não há o que clicar.
+  **Padrão na ⏸:** toda pergunta que tem uma escolha recomendada mostra qual é, e `<n> ok` aceita essa escolha; "ok" sem número só vale quando há uma ⏸ aberta; com duas ou mais, pergunte a qual delas ele responde. Sem recomendação honesta (só ele sabe a informação), tire a frase do padrão. O "ok" vale só para o que está escrito no parêntese: gasto, API, exclusão ou publicação só contam como aprovados se o parêntese disser isso com todas as letras, e o que exige aprovação uma a uma continua uma a uma. Não escreva "clique": no terminal não há o que clicar.
   Uma linha em branco entre um par e outro. Nunca juntar o destino de duas perguntas numa linha, nem escrever só "assumo". Mantenha o texto "Sua resposta <n>:", é por ele que o painel Mosaico reconhece a pergunta. O Nei responde pelo número ("1 sim", "1 ok").
 - **O quadro tem hora e perde a validade se o computador cair (Nei, 30/12/2026: "se for dado anterior teria que colocar um novo dado quando subir e recuperar").** A última linha traz a hora em que você conferiu: "Situação (15:21): …". Se a máquina reiniciou depois da sua última resposta, confira tudo de novo e dê um quadro novo: o que caiu, o que voltou, o que falta. "Pode sair, está rodando" só depois de conferir naquela hora.
 - Fim da sua parte: comece a última linha com "Situação (HH:MM):" e diga se terminou, falhou, aguarda resposta ou segue em execução. Use `+ ` com "Pode fechar o terminal" ou `! ` com "NÃO feche o terminal", pelo critério único do item "Pode fechar", abaixo.
@@ -45,7 +45,7 @@ AVISOS DE FIM NO TERMINAL (execucao-longa, hook-longrun; Nei, 10/10, 19/10, 24/1
 ```bat
 P1: Sua resposta 1: qual dos dois títulos vai para o canal?
 ```
-`⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado. RESPONDA, estou esperando. Para aceitar o padrão (o primeiro), digite: 1 ok`
+`⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado. RESPONDA, estou esperando. Para aceitar o padrão (publicar com o primeiro), digite: 1 ok`
 
 ```bat
 P2: Sua resposta 2: tiro do guia os casos sem fonte?
