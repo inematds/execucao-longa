@@ -420,16 +420,16 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   </div>
   <h3 id="modelos-aviso" style="margin:34px 0 6px">Los dos modelos de aviso: elige el tuyo</h3>
   <p class="mut">El mismo final de tarea, escrito en los dos modelos. Los colores son los que aparecen en la terminal de Claude Code. En cualquiera de ellos, respondes con el número, por ejemplo "1 el segundo título".</p>
-  <p class="mut" style="margin-top:8px">Los ejemplos están en portugués porque así está escrito el texto de la regla: "Terminei" = terminé, "Falhou" = falló, "Sua resposta" = tu respuesta, "PARO E ESPERO" = me detengo y espero, "CONTINUO" = continúo, "Próximo" = siguiente, "sozinho" = corre solo, "precisa de você" = te necesita, "NÃO feche" = no cierres.</p>
+  <p class="mut" style="margin-top:8px">Los ejemplos están en portugués porque así está escrito el texto de la regla: "Terminei" = terminé, "Falhou" = falló, "Sua resposta" = tu respuesta, "PARO E ESPERO" = me detengo y espero, "Responda, estou esperando" = responde, estoy esperando, "para aceitar o padrão, digite: 1 ok" = para aceptar la opción predeterminada, escribe: 1 ok, "CONTINUO" = continúo, "Responda só se quiser mudar" = responde solo si quieres cambiarlo, "Próximo" = siguiente, "sozinho" = corre solo, "precisa de você" = te necesita, "NÃO feche" = no cierres.</p>
   <div class="grid g2" style="margin-top:16px">
     <div class="card"><h3>En bloques (el predeterminado)</h3><p>Primero lo que terminó, después cada pregunta con la marca P1, P2 y su destino en la línea de abajo, en azul. Rojo solo para "Terminei" y "Falhou".</p>
 <pre class="av"><b class="r">- Terminei: guia dos casos</b>
 
 <b class="m">P1:</b> Sua resposta 1: qual dos dois títulos vai para o canal?
-<b class="a">⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado</b>
+<b class="a">⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado. RESPONDA, estou esperando. Para aceitar o padrão (o primeiro), digite: 1 ok</b>
 
 <b class="m">P2:</b> Sua resposta 2: tiro do guia os casos sem fonte?
-<b class="a">▶ CONTINUO sem a resposta 2: ficam no guia, com o aviso</b>
+<b class="a">▶ CONTINUO sem a resposta 2: ficam no guia, com o aviso. Responda só se quiser mudar</b>
 
 <b class="g">+ Próximo: com a resposta 1, publicar o vídeo</b>
 <b class="g">+ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00</b>

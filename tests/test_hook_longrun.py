@@ -676,6 +676,9 @@ def test_modelo_dos_avisos_e_escolha_da_pessoa(tmp_path):
     a.env.pop("LONGRUN_AVISOS_MODELO", None)
     novo = ctx(a.run("SessionStart", source="startup"))
     assert "P<n>: Sua resposta <n>:" in novo and "🔵" not in novo
+    # 1.15.14: a linha diz o que fazer agora, e o começo dela não muda (é por ele que os leitores a reconhecem)
+    assert "`⏸ PARO E ESPERO a resposta <n>: " in novo and "RESPONDA, estou esperando" in novo and "digite: <n> ok`" in novo
+    assert "`▶ CONTINUO sem a resposta <n>: " in novo and "Responda só se quiser mudar`" in novo
     a.env["LONGRUN_AVISOS_MODELO"] = "original"
     original = ctx(a.run("SessionStart", source="startup"))
     assert "🔵 CONTINUO sem esta resposta" in original and "P<n>:" not in original
