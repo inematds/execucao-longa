@@ -55,12 +55,13 @@ Ajustes por ambiente: LONGRUN_FAIXAS="50,70,85"  LONGRUN_TETO=<tokens>  LONGRUN_
   LONGRUN_OCIOSO_MIN=45  LONGRUN_OCIOSO_TOKENS=LONGRUN_PAUSA_TOKENS (150000; 0 desliga; 1.13.9: igual ao bloqueio da pausa)  LONGRUN_CACHE_MIN=55
   LONGRUN_HANDOFF_TOKENS=0 (1.14.11: desligado; >0 religa o pedido da 1.14.9, ao passar daqui e de novo a cada LONGRUN_HANDOFF_PASSO=50000)
   LONGRUN_CONTINUO_TOKENS=0 (o pedido antigo no Stop; >0 religa)  LONGRUN_CONTINUO_MIN=30
+  LONGRUN_AVISOS=0 desliga os avisos de fim, 1 força  LONGRUN_AVISOS_MODELO=original (1.15.13: formato anterior; sem ela, o de blocos)
   Testes: LONGRUN_AGENDAR_ARQ=<arquivo> registra o agendamento sem systemd; LONGRUN_CLAUDE_CMD troca o claude da cópia.
 O Claude Code grava a transcrição com atraso: o aviso de faixa costuma chegar uma chamada de ferramenta depois.
 """
 import datetime, json, os, pathlib, re, subprocess, sys, time
 
-VERSAO = "1.14.13"
+VERSAO = "1.15.13"
 
 ESTADO = pathlib.Path(os.environ.get("LONGRUN_ESTADO", pathlib.Path.home() / ".local/state/execucao-longa/faixas"))
 COBRAR_APOS = 8      # eventos sem handoff antes de cobrar de novo
@@ -87,10 +88,15 @@ def avisos_terminal():
         return ""
     if v != "1" and (os.environ.get("CLAUDE_CODE_ENTRYPOINT", "").startswith("sdk") or os.environ.get("LONGRUN_HEADLESS")):
         return ""
-    try:
-        return AVISOS_ARQ.read_text().strip()
-    except OSError:
-        return ""
+    # 1.15.13 (Nei, 01/01/2027: "a pessoa pode escolher"): LONGRUN_AVISOS_MODELO=original usa regras/avisos-terminal-original.md
+    modelo = os.environ.get("LONGRUN_AVISOS_MODELO", "").strip()
+    nomes = [f"avisos-terminal-{modelo}.md"] if re.fullmatch(r"[\w-]+", modelo) else []
+    for nome in nomes + [AVISOS_ARQ.name]:  # modelo que não existe cai no padrão
+        try:
+            return AVISOS_ARQ.with_name(nome).read_text().strip()
+        except OSError:
+            continue
+    return ""
 
 
 def reinicio(d):

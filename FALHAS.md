@@ -2,6 +2,7 @@
 
 | data | o que quebrou | menor correção | prompt \| infra |
 |---|---|---|---|
+| 2027-01-01 | O formato das 13:06 deixou em vermelho as pendências e a Situação, pôs as perguntas antes do "Terminei" e tirou a lista de ações do lugar; o Nei: "este vermelho não ficou bom, gostava como era antes" (dos números ele gostou) | 1.15.13: modelo em blocos (vermelho só para Terminei/Falhou, perguntas P1/P2 depois dele, destino em azul); o anterior fica em `regras/avisos-terminal-original.md` e volta com `LONGRUN_AVISOS_MODELO=original` | prompt |
 | 2027-01-01 | Com duas perguntas no quadro, a linha "▶ CONTINUO" de uma parecia valer para a outra, e o `! ` saía verde igual ao `+ ` (Claude Code 2.1.358): a "terceira cor" não existia | pergunta fora do bloco diff, numerada, com o destino dela na mesma linha em trecho de código (azul-claro); "pode fechar" só sem nada pendente do Nei | prompt |
 | 2026-12-30 | A sessão dizia "pode fechar, segue rodando"; o computador caiu 2 min depois e, na volta, o quadro velho continuava na tela como se valesse | hook 1.14.13: na retomada, se a máquina ligou depois da última resposta, avisa na tela e manda conferir de novo; a linha Situação leva a hora | infra |
 | 2026-12-25 | Na volta de uma sessão recém-compactada o hook avisou "83% do ponto de compactação" (582 mil) com ~107 mil reais: `uso_contexto` pegava o último `usage`, que era de antes da compactação; o agente gravou handoff fora de hora e pediu /compact à toa | 1.14.12: achando o `compact_boundary` antes de um `usage`, vale o `postTokens` dele; 3 testes novos | infra |

@@ -79,6 +79,7 @@
   .flow span{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:.45em .9em;font-size:.85rem;font-family:Sora;font-weight:600}
   .flow .arr{color:var(--amb);border:none;background:none;padding:0 .1em}
   pre{background:#0a0a0e;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-size:.86rem;line-height:1.6;color:#d6d6e0}
+  .av{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;margin:12px 0 0} .av b{font-weight:400} .av .r{color:#ff7b86} .av .g{color:#7ee787} .av .a{color:#a9b6ff} .av .m{color:#d9a441}
   pre .c{color:#6f6f7c} pre .k{color:var(--amb2)} pre .s{color:#9ece6a}
   .step{display:grid;grid-template-columns:46px 1fr;gap:16px;margin-bottom:26px}
   .step .b{width:46px;height:46px;border-radius:12px;background:var(--amb);color:#1a1206;font-family:Sora;font-weight:800;font-size:1.25rem;display:flex;align-items:center;justify-content:center}
@@ -414,9 +415,40 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <h2>Know when it's done without having to wait around</h2>
   <p class="sub">Two pieces that go along with the method: the agent tells you clearly when it has finished and whether you can close the terminal, and a watcher waits on long-running jobs for you.</p>
   <div class="grid g2">
-    <div class="card"><h3>🚦 End-of-task notices in the terminal</h3><p>When it finishes a task, the agent closes its reply with a colored block: <b>red</b> for "Terminei" (done) or "Falhou" (failed), and <b>green</b> for the next steps. Each question comes separately, numbered, on a single line that first says whether the work <b>continues without your answer</b> (in blue) or <b>stops and waits</b>. The last line only says you can close the terminal when nothing depends on you. This kit's hook puts that rule into every conversation you open and leaves out automated runs, where nobody reads the terminal. The text lives in a single file, easy to change or turn off.</p></div>
+    <div class="card"><h3>🚦 End-of-task notices in the terminal</h3><p>When it finishes a task, the agent closes its reply with a colored box: what got done or failed, the numbered questions, the next steps and the status with the time. Each question says whether the work <b>continues without your answer</b> or <b>stops and waits</b>. The last line only says you can close the terminal when nothing depends on you. This kit's hook adds this rule to every conversation you open and leaves out automated runs, where nobody reads the terminal. There are <b>two models</b>, just below, and you choose which one to use.</p></div>
     <div class="card"><h3>⏳ Long waits: the watcher</h3><p>When a job takes hours (avatar, render, external generator), the conversation doesn't need to stay open. It leaves a note with what's left to do, and a watcher checks from time to time, without spending any AI. When the job is ready, it opens a new conversation that reads the note and finishes the work. The watcher running on the INEMA machine is <b>continua</b>; the open version for you to copy, with a guide and diagrams, is <a href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener">Waiting Without You (Espera sem você)</a>.</p></div>
   </div>
+  <h3 id="modelos-aviso" style="margin:34px 0 6px">The two notice models: choose yours</h3>
+  <p class="mut">The same end of a task, written in both models. The colors are the ones that appear in the Claude Code terminal. In either one, you answer by number, for example "1 the second title".</p>
+  <p class="mut" style="margin-top:8px">The examples are in Portuguese because the rule text is: "Terminei" = done, "Falhou" = failed, "Sua resposta" = your answer, "PARO E ESPERO" = I stop and wait, "CONTINUO" = I carry on, "Próximo" = next, "sozinho" = runs by itself, "precisa de você" = needs you, "NÃO feche" = do not close.</p>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>In blocks (the default)</h3><p>First what was finished, then each question with the P1, P2 mark and where it goes on the line below, in blue. Red only for "Terminei" and "Falhou".</p>
+<pre class="av"><b class="r">- Terminei: guia dos casos</b>
+
+<b class="m">P1:</b> Sua resposta 1: qual dos dois títulos vai para o canal?
+<b class="a">⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado</b>
+
+<b class="m">P2:</b> Sua resposta 2: tiro do guia os casos sem fonte?
+<b class="a">▶ CONTINUO sem a resposta 2: ficam no guia, com o aviso</b>
+
+<b class="g">+ Próximo: com a resposta 1, publicar o vídeo</b>
+<b class="g">+ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00</b>
+<b class="a">🧠 precisa de você: resposta 1</b>
+<b class="g">! Situação (17:40): NÃO feche o terminal, falta a resposta 1</b></pre></div>
+    <div class="card"><h3>Original (compact)</h3><p>The questions come first, each on a single line, with the subject in bold and where it goes before the question. A single block closes the reply, with what depends on you in red.</p>
+<pre class="av"><strong>1 · Título do vídeo</strong> — <strong>🛑 PARO E ESPERO esta resposta: o vídeo não é publicado</strong> — qual dos dois títulos vai para o canal?
+
+<strong>2 · Casos sem fonte</strong> — <b class="a">🔵 CONTINUO sem esta resposta: ficam no guia, com o aviso</b> — tiro do guia?
+
+<b class="r">- Terminei: guia dos casos</b>
+<b class="g">+ Próximo: com a resposta 1, publicar o vídeo</b>
+<b class="g">+ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00</b>
+<b class="r">- 🧠 precisa de você: escolher o título (pergunta 1)</b>
+<b class="r">- Situação (17:40): NÃO feche o terminal, falta a sua resposta da pergunta 1</b></pre></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>How to choose</h3><p>If you change nothing, the block model applies. To use the original one, add the <code>LONGRUN_AVISOS_MODELO</code> key in the <code>env</code> block of <code>~/.claude/settings.json</code>. If the block already exists, just put the key inside it, without creating another one; if it doesn't exist, create it as shown below. To go back, delete only that key. The change takes effect in conversations opened or resumed after it.</p>
+    <pre class="av">"env": { "LONGRUN_AVISOS_MODELO": "original" }</pre>
+    <p style="margin-top:12px">The texts are in <a href="https://github.com/inematds/execucao-longa/blob/main/regras/avisos-terminal.md" target="_blank" rel="noopener">regras/avisos-terminal.md</a> and <a href="https://github.com/inematds/execucao-longa/blob/main/regras/avisos-terminal-original.md" target="_blank" rel="noopener">regras/avisos-terminal-original.md</a>. To create your own, copy one of them as <code>regras/avisos-terminal-meu.md</code> and use <code>meu</code> in place of <code>original</code>.</p></div>
 </div></section>
 
 <section id="relacionados"><div class="wrap">

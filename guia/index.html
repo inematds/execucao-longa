@@ -79,6 +79,7 @@
   .flow span{background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:.45em .9em;font-size:.85rem;font-family:Sora;font-weight:600}
   .flow .arr{color:var(--amb);border:none;background:none;padding:0 .1em}
   pre{background:#0a0a0e;border:1px solid var(--line);border-radius:12px;padding:16px 18px;overflow:auto;font-size:.86rem;line-height:1.6;color:#d6d6e0}
+  .av{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.875rem;margin:12px 0 0} .av b{font-weight:400} .av .r{color:#ff7b86} .av .g{color:#7ee787} .av .a{color:#a9b6ff} .av .m{color:#d9a441}
   pre .c{color:#6f6f7c} pre .k{color:var(--amb2)} pre .s{color:#9ece6a}
   .step{display:grid;grid-template-columns:46px 1fr;gap:16px;margin-bottom:26px}
   .step .b{width:46px;height:46px;border-radius:12px;background:var(--amb);color:#1a1206;font-family:Sora;font-weight:800;font-size:1.25rem;display:flex;align-items:center;justify-content:center}
@@ -414,9 +415,39 @@ scripts/sync-skills.sh install prime --all --apply --replace</pre>
   <h2>Saber quando acabou e não precisar ficar esperando</h2>
   <p class="sub">Duas peças que andam junto com o método: o agente avisa com clareza quando terminou e se você pode fechar o terminal, e um vigia espera os trabalhos demorados por você.</p>
   <div class="grid g2">
-    <div class="card"><h3>🚦 Avisos de fim no terminal</h3><p>Ao terminar uma tarefa, o agente fecha a resposta com um bloco colorido: <b>vermelho</b> para "Terminei" ou "Falhou", <b>verde</b> para os próximos passos. Cada pergunta vem separada e numerada, numa linha só, que diz antes se o trabalho <b>continua sem a sua resposta</b> (em azul) ou <b>para e espera</b>. A última linha só diz que você pode fechar o terminal quando nada depende de você. O hook deste kit coloca essa regra em toda conversa aberta por você e deixa de fora as execuções automáticas, em que ninguém lê o terminal. O texto fica num arquivo só, fácil de mudar ou desligar.</p></div>
+    <div class="card"><h3>🚦 Avisos de fim no terminal</h3><p>Ao terminar uma tarefa, o agente fecha a resposta com um quadro colorido: o que terminou ou falhou, as perguntas numeradas, os próximos passos e a situação com a hora. Cada pergunta diz se o trabalho <b>continua sem a sua resposta</b> ou <b>para e espera</b>. A última linha só diz que você pode fechar o terminal quando nada depende de você. O hook deste kit coloca essa regra em toda conversa aberta por você e deixa de fora as execuções automáticas, em que ninguém lê o terminal. São <b>dois modelos</b>, logo abaixo, e você escolhe qual usar.</p></div>
     <div class="card"><h3>⏳ Espera longa: o vigia</h3><p>Quando um trabalho demora horas (avatar, render, gerador externo), a conversa não precisa ficar aberta. Ela deixa um bilhete com o que falta, e um vigia confere de tempos em tempos, sem gastar IA. Quando fica pronto, abre uma conversa nova que lê o bilhete e termina o serviço. O vigia que roda na máquina da INEMA é o <b>continua</b>; a versão aberta para você copiar, com guia e diagramas, é o <a href="https://inematds.github.io/espera-sem-voce/guia/" target="_blank" rel="noopener">Espera sem você</a>.</p></div>
   </div>
+  <h3 id="modelos-aviso" style="margin:34px 0 6px">Os dois modelos de aviso: escolha o seu</h3>
+  <p class="mut">O mesmo fim de tarefa, escrito nos dois modelos. As cores são as que aparecem no terminal do Claude Code. Em qualquer um, você responde pelo número, por exemplo "1 o segundo título".</p>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Em blocos (o padrão)</h3><p>Primeiro o que terminou, depois cada pergunta com a marca P1, P2 e o destino dela na linha de baixo, em azul. Vermelho só para "Terminei" e "Falhou".</p>
+<pre class="av"><b class="r">- Terminei: guia dos casos</b>
+
+<b class="m">P1:</b> Sua resposta 1: qual dos dois títulos vai para o canal?
+<b class="a">⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado</b>
+
+<b class="m">P2:</b> Sua resposta 2: tiro do guia os casos sem fonte?
+<b class="a">▶ CONTINUO sem a resposta 2: ficam no guia, com o aviso</b>
+
+<b class="g">+ Próximo: com a resposta 1, publicar o vídeo</b>
+<b class="g">+ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00</b>
+<b class="a">🧠 precisa de você: resposta 1</b>
+<b class="g">! Situação (17:40): NÃO feche o terminal, falta a resposta 1</b></pre></div>
+    <div class="card"><h3>Original (compacto)</h3><p>As perguntas vêm primeiro, cada uma numa linha só, com o assunto em negrito e o destino antes da pergunta. Um bloco único fecha a resposta, com o que depende de você em vermelho.</p>
+<pre class="av"><strong>1 · Título do vídeo</strong> — <strong>🛑 PARO E ESPERO esta resposta: o vídeo não é publicado</strong> — qual dos dois títulos vai para o canal?
+
+<strong>2 · Casos sem fonte</strong> — <b class="a">🔵 CONTINUO sem esta resposta: ficam no guia, com o aviso</b> — tiro do guia?
+
+<b class="r">- Terminei: guia dos casos</b>
+<b class="g">+ Próximo: com a resposta 1, publicar o vídeo</b>
+<b class="g">+ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00</b>
+<b class="r">- 🧠 precisa de você: escolher o título (pergunta 1)</b>
+<b class="r">- Situação (17:40): NÃO feche o terminal, falta a sua resposta da pergunta 1</b></pre></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Como escolher</h3><p>Sem mexer em nada, vale o modelo em blocos. Para usar o original, acrescente a chave <code>LONGRUN_AVISOS_MODELO</code> no bloco <code>env</code> de <code>~/.claude/settings.json</code>. Se o bloco já existe, ponha só a chave dentro dele, sem criar outro; se não existe, crie como abaixo. Para voltar, apague só essa chave. A troca vale nas conversas abertas ou retomadas depois dela.</p>
+    <pre class="av">"env": { "LONGRUN_AVISOS_MODELO": "original" }</pre>
+    <p style="margin-top:12px">Os textos ficam em <a href="https://github.com/inematds/execucao-longa/blob/main/regras/avisos-terminal.md" target="_blank" rel="noopener">regras/avisos-terminal.md</a> e <a href="https://github.com/inematds/execucao-longa/blob/main/regras/avisos-terminal-original.md" target="_blank" rel="noopener">regras/avisos-terminal-original.md</a>. Para criar o seu, copie um deles como <code>regras/avisos-terminal-meu.md</code> e use <code>meu</code> no lugar de <code>original</code>.</p></div>
 </div></section>
 
 <section id="relacionados"><div class="wrap">

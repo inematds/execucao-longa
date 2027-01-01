@@ -59,11 +59,67 @@ python3 ~/projetos/execucao-longa/tools/medir-sessao.py <session.jsonl> --json -
 2. Paste [`templates/AGENTS-long-run.md`](templates/AGENTS-long-run.md) into your global `CLAUDE.md` and `AGENTS.md` — the agent follows the method without being reminded.
 3. Install the `session-handoff` and `prime` skills from **[skillmanager3x](https://inematds.github.io/skillmanager3x/guia/en/)** ([repo](https://github.com/inematds/skillmanager3x); same version as the [agente-claude-codex](https://github.com/inematds/agente-claude-codex) kit 1.5.2): `cp -r skill/en/session-handoff skill/en/prime ~/.claude/skills/`. The hook only **asks** for the handoff; those skills write it (`handoff-grava.py`, `latest.md` as an index of open work) and resume it (`/prime`). Since 1.5.2 the handoff checks itself: the script records the commit and sha256 of the files (`handoff-grava.py --conferir` flags a stale handoff), every `[confirmed]` points to a commit, test or file, and 5 test questions let `/prime` show how much it recovered (N/5).
 4. In `~/.claude/settings.json`, hook `tools/hook-longrun.sh` to `PreCompact`, `SessionStart` (matcher `startup|compact|resume|clear`), `PostToolUse`, `UserPromptSubmit` and `Stop`. It warns the agent by **context band**, measured against the **point where Claude Code compacts** (~967k on 1M models, per the Claude Code docs; `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, `LONGRUN_TETO` or, since 1.11.7, the settings' `autoCompactWindow` (top level or `modelSettings.<model>`) change it. **Tip (2026-11-22): set `"autoCompactWindow": 400000`** (or `/autocompact 400k`): recall degrades as the window fills ("context rot", Anthropic's context-engineering guide), and on multi-hour goals compacting at 400k works better than waiting for ~967k; the cost is more compactions, so the band handoffs matter even more. At 400k the bands land at ~200/280/340k. The 200k–575k compactions seen in the logs were **idle** compactions, ~55 min without activity, not size-based): ~50% → note things in `canal.md`; ~70% → update state and `/compact`; ~85% → `/session-handoff` + fresh session + `/prime`. It also says to reread state after compacting or resuming. In any session it asks for a handoff at ~70%/~85% and after compacting, **checks** the transcript for a new file in `handoffs/history/` (re-asks up to 2 times, then reports "handoff verified" or "NOT saved"), asks for a fresh session on the 3rd compaction, and after 60+ min idle with 150k+ context **blocks the next message once** to warn that the cache expired (resend to continue; `/clear` starts clean and the new session points to the last handoff). And set `"cleanupPeriodDays": 365` (the 30-day default deletes transcripts). **Idle handoff (1.5.1, `Stop` event):** at the end of each reply, with context ≥ 200k tokens and a `handoffs/` folder, the hook only **schedules** (a `systemd-run --user` timer, one per session, reset on every reply) a check 45 min later (since 1.9.6; it was 30, and idle compaction comes at about 54 min). If the session is still idle, has no recent handoff and the 1 h cache is still valid (< 55 min), it writes the handoff in a **fork** of the session (`claude -p --resume --fork-session`, same model, warm cache) that may only run `handoff-grava.py` and read files; log in `~/.local/state/execucao-longa/ocioso.log`, and the expired-cache notice mentions the saved handoff. Nobody is interrupted while working anymore: the 1.1–1.4 "Continuous handoff" request (every 30 min of work) is off (`LONGRUN_CONTINUO_TOKENS=200000` turns it back on). **Since 1.8.6** the away summary Claude Code writes when you switch focus (`away_summary`) and local commands such as `/exit` no longer count as "the session moved", and only a handoff written up to 5 min before the last reply counts as recent (before, a 30-min-old handoff left the end of the work out). Knobs: `LONGRUN_OCIOSO_MIN`, `LONGRUN_OCIOSO_TOKENS` (0 turns it off), `LONGRUN_CACHE_MIN`. **Since 1.12.7**, a project without the `handoffs/` folder is no longer left without a handoff: the copy writes to the central hub `~/projetos/wifi/handoffs` (`LONGRUN_HANDOFF_CENTRAL`), with `--repo` for the repositories touched. Also, on the resend after the pause block, the agent is told about the block (previously the warning only appeared to the user), says so in one line and, if the session has no handoff, writes one before continuing. **Resume measurement (1.6.1):** if the project's newest handoff has the "Perguntas-teste" (test questions) section (agente-claude-codex kit 1.5.2+), after compaction, after `--resume` and on the resend after an expired-cache pause, the hook asks the agent for the 5 answers **from memory, before opening the handoff**; it sends the answers to `tools/nota-retomada.py`, which **grades them using the question keys** (1.10.6; before, the agent graded itself), stores the answers for auditing, and separates errors caused by an outdated handoff (the source changed) from information lost on resume. On a cleared session it asks for the `/prime` score. `python3 tools/nota-retomada.py --relatorio` shows accuracy and context per mode (compactada, retomada, continuada, prime); `LONGRUN_MEDIR=0` turns it off. **Open-work index (1.2.0):** when `latest.md` is an index (written by the session-handoff skill's `handoff-grava.py`, agente-claude-codex kit 1.4.1), a cleared session lists every open piece of work in the project, not just the last one, and flags snapshots whose name stamp is later than the write time (made-up stamp).
-4b. **End-of-turn notices in the terminal (1.13.7, optional):** in every interactive session (startup, clear, compact, resume) the hook injects [`regras/avisos-terminal.md`](regras/avisos-terminal.md): "Terminei:/Falhou:" in red, "Próximo:" in green, whether the terminal can be closed (only when nothing needs you), in a ```diff block; and, outside it, each question numbered on a single line that first says whether the work continues without it ("🔵 CONTINUO", in blue) or stops ("🛑 PARO E ESPERO"). If the computer restarted after the last reply, the resumed session warns on screen that the status is from before the crash and checks everything again (1.14.13). In `claude -p` (entrypoint `sdk*`) and in the headless copy they are turned off. `LONGRUN_AVISOS=0` turns them off, `LONGRUN_AVISOS=1` forces them on. To change the text, edit the rules file; the global `CLAUDE.md` only points here.
+4b. **End-of-work notices in the terminal (1.13.7, optional):** in every interactive session (startup, clear, compact, resume) the hook injects the rule of the chosen model (by default, [`regras/avisos-terminal.md`](regras/avisos-terminal.md)): what finished or failed, the numbered questions (each one says whether work stops or continues without the answer), the next steps, the pending items and whether the terminal can be closed (only when nothing needs you). **There are two models, and each person picks their own (1.15.13):** the **block** one, the default, and the **original** one, kept in [`regras/avisos-terminal-original.md`](regras/avisos-terminal-original.md). Examples and the variable are just below, in [The two notice models](#the-two-notice-models). If the computer restarted after the last reply, the resumed session warns on screen that the summary is from before the crash and says to check everything again (1.14.13). In `claude -p` (entrypoint `sdk*`) and in the headless copy they are turned off. `LONGRUN_AVISOS=0` turns them off, `LONGRUN_AVISOS=1` forces them on. To change the text, edit the rules file; the global `CLAUDE.md` only points here.
 5. Watchdog: copy `tools/systemd/longrun-vigia.*` to `~/.config/systemd/user/` and run `systemctl --user enable --now longrun-vigia.timer` (alerts on stopped or idle runs).
 6. Cron jobs that call agents: `flock -n <lock> timeout <cap> <script>`.
 
 **Long wait → `continua` watcher.** For work that takes hours (avatar, render, external generator), the session leaves a note at `<pasta>/CONTINUAR.md`, registers it with the watcher, and can close; when the work is ready, a new session reads the note and finishes the job. The watcher in use lives in `~/projetos/wifi/continua` (private); the public kit, with a guide and a copy of the watcher, is [espera-sem-voce](https://inematds.github.io/espera-sem-voce/guia/). The `longrun-vigia` from step 5 is something else: it only reports a stalled long-running execution.
+
+### The two notice models
+
+The same end of task in both models. In either one, you answer by number ("1 the second title"). The [guide](https://inematds.github.io/execucao-longa/guia/en/#modelos-aviso) shows both with the terminal colors.
+
+The examples are in Portuguese because the rule text is: "Terminei" = done, "Falhou" = failed, "Sua resposta" = your answer, "PARO E ESPERO" = I stop and wait, "CONTINUO" = I carry on, "Próximo" = next, "sozinho" = runs by itself, "precisa de você" = needs you, "NÃO feche" = do not close.
+
+**In blocks (the default, since 2027-01-01).** Order: Terminei, questions, action list, 🧠 and Situação. Red only for "Terminei" and "Falhou"; the `P1:` mark in mustard yellow; the question's destination and the 🧠 line in blue.
+
+````markdown
+```diff
+- Terminei: guia dos casos
+```
+```bat
+P1: Sua resposta 1: qual dos dois títulos vai para o canal?
+```
+`⏸ PARO E ESPERO a resposta 1: o vídeo não é publicado`
+
+```bat
+P2: Sua resposta 2: tiro do guia os casos sem fonte?
+```
+`▶ CONTINUO sem a resposta 2: ficam no guia, com o aviso`
+
+```diff
++ Próximo: com a resposta 1, publicar o vídeo
++ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00
+```
+`🧠 precisa de você: resposta 1`
+```diff
+! Situação (17:40): NÃO feche o terminal, falta a resposta 1
+```
+````
+
+**Original (compact).** The questions come first, each on a single line; one single block closes the response, with what depends on you in red. It is a faithful copy of the rule that applied before, saved in `regras/avisos-terminal-original.md`.
+
+````markdown
+**1 · Título do vídeo** — **🛑 PARO E ESPERO esta resposta: o vídeo não é publicado** — qual dos dois títulos vai para o canal?
+
+**2 · Casos sem fonte** — `🔵 CONTINUO sem esta resposta: ficam no guia, com o aviso` — tiro do guia?
+
+```diff
+- Terminei: guia dos casos
++ Próximo: com a resposta 1, publicar o vídeo
++ ⚙️ sozinho: tradução EN/ES — continua nº 412, 18:00
+- 🧠 precisa de você: escolher o título (pergunta 1)
+- Situação (17:40): NÃO feche o terminal, falta a sua resposta da pergunta 1.
+```
+````
+
+**How to choose.** Without the variable, the block model applies. For the original one, add the key to the `env` block of `~/.claude/settings.json`. If the block already exists, just put the key inside it, without creating another one; if it doesn't exist, create it like this:
+
+```json
+"env": { "LONGRUN_AVISOS_MODELO": "original" }
+```
+
+To go back, delete just that key. It applies to conversations opened or resumed after the change. For a model of your own, copy one of the files as `regras/avisos-terminal-meu.md` and use `meu`; a name that does not exist falls back to the default.
 
 ## "Sessão parada há Xh: o cache venceu" (session idle, cache expired) is not an error
 

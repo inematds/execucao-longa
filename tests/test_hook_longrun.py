@@ -669,6 +669,21 @@ def test_avisos_terminal_na_sessao_interativa_e_nao_no_claude_p(tmp_path):
     assert "Terminei:" not in json.dumps(a.run("UserPromptSubmit", prompt="oi"))
 
 
+def test_modelo_dos_avisos_e_escolha_da_pessoa(tmp_path):
+    """1.15.13: sem a variável vale o formato de blocos; "original" usa o arquivo guardado; nome errado cai no padrão."""
+    a = Ambiente(tmp_path)
+    a.env.update({"LONGRUN_AVISOS": "", "CLAUDE_CODE_ENTRYPOINT": "cli"})
+    a.env.pop("LONGRUN_AVISOS_MODELO", None)
+    novo = ctx(a.run("SessionStart", source="startup"))
+    assert "P<n>: Sua resposta <n>:" in novo and "🔵" not in novo
+    a.env["LONGRUN_AVISOS_MODELO"] = "original"
+    original = ctx(a.run("SessionStart", source="startup"))
+    assert "🔵 CONTINUO sem esta resposta" in original and "P<n>:" not in original
+    for errado in ("nao-existe", "../README", ""):
+        a.env["LONGRUN_AVISOS_MODELO"] = errado
+        assert ctx(a.run("SessionStart", source="startup")) == novo, errado
+
+
 def test_avisos_somam_ao_texto_do_clear(tmp_path):
     a = Ambiente(tmp_path)
     a.env.update({"LONGRUN_AVISOS": "", "CLAUDE_CODE_ENTRYPOINT": "cli"})
