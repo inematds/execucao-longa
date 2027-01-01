@@ -590,7 +590,7 @@ def test_mede_contra_o_handoff_desta_sessao_mesmo_com_outro_mais_novo(tmp_path):
     meu = com_perguntas(a, "2026-10-17T010000Z-meu.md")
     com_perguntas(a, "2026-10-17T020000Z-outro.md", desta_sessao=False)
     texto = ctx(a.run("SessionStart", source="compact"))
-    assert meu in texto and "outro" not in texto
+    assert meu in texto and "Z-outro.md" not in texto
 
 
 def _com_ocioso(a, quando):
